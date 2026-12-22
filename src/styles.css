@@ -17819,3 +17819,11 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
 .bos-admin-members>div{display:flex;flex-wrap:wrap;gap:6px}
 .bos-admin-member{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:999px;padding:3px 9px 3px 3px}
 .bos-admin-member em{font-style:normal;color:var(--primary);font-weight:700;font-size:11px}
+/* Owner Bos menonjol: bubble navy emas, beda dari bot */
+.group-bubble.user{background:linear-gradient(135deg,#0b1e3a,#1e3a8a)!important;color:#fff7d6!important;border:1.5px solid #facc15!important;box-shadow:0 4px 16px rgba(11,30,58,.35)}
+.group-bubble.user .group-msg-text,.group-bubble.user .group-msg-text *{color:#fff7d6!important}
+.group-bubble.user a{color:#fde047!important;text-decoration:underline}
+.group-bubble.user code{background:rgba(250,204,21,.18)!important;color:#fef9c3!important}
+.group-bubble.user .group-msg-quote-ref{background:rgba(255,255,255,.12);color:#fef9c3;border-left:3px solid #facc15}
+.group-bubble.user .group-msg-targets{color:#fde047}
+.group-bubble.user .bos-extra-btn,.group-bubble.user .bos-reaction-chip{background:rgba(255,255,255,.14);border-color:rgba(250,204,21,.55);color:#fef9c3}
