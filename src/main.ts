@@ -2752,6 +2752,7 @@ let mobileQuickMenuOpen = false;
 let mobileContactQuery = "";
 let mobileMessagesQuery = "";
 let mobileGroupToolsOpen = false;
+let mobileGroupModePanelOpen = false;
 const MOBILE_COLLAPSED_GROUPS_KEY = "maam.mobile.collapsedGroups";
 const DESKTOP_COLLAPSED_GROUPS_KEY = "maam.desktop.collapsedGroups";
 const DESKTOP_PINNED_IDS_KEY = "maam.desktop.pinnedIds";
@@ -18914,6 +18915,13 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           }
           `
             : `
+        <div class="group-mode-expand-row">
+          <button id="mobile-group-mode-expand-btn" class="group-mode-expand-btn ${mobileGroupModePanelOpen ? "open" : ""}" type="button" aria-expanded="${mobileGroupModePanelOpen}" title="${tHtml("模式")}">
+            <span class="group-mode-expand-label">${workflowMode === "parallel" ? tHtml("并行") : workflowMode === "review" ? tHtml("评审流") : workflowMode === "a2a_relay" ? tHtml("A2A接力") : tHtml("指挥官")}</span>
+            <svg class="group-mode-expand-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        ${mobileGroupModePanelOpen ? `
         <div class="group-workflow-bar">
           <div class="workflow-mode-group">
             <span class="workflow-label">${tHtml("模式")}</span>
@@ -18997,6 +19005,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             .join("")}
         </div>
         <div id="group-target-hint" class="group-composer-hint">${escapeHtml(targetHint)}</div>
+        ` : ""}
         `
         }
         <div class="group-input-wrap">
@@ -21833,6 +21842,11 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector("#mobile-group-tools-toggle-btn")?.addEventListener("click", () => {
     mobileGroupToolsOpen = !mobileGroupToolsOpen;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#mobile-group-mode-expand-btn")?.addEventListener("click", () => {
+    mobileGroupModePanelOpen = !mobileGroupModePanelOpen;
     rerenderPreservingScroll();
   });
 

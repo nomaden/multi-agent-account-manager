@@ -1855,6 +1855,33 @@ body,
   gap: 6px;
 }
 
+.mobile-shell .group-mode-expand-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.mobile-shell .group-mode-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  border-radius: 999px;
+  background: var(--surface, rgba(0, 0, 0, 0.03));
+  color: var(--text-muted, #667781);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mobile-shell .group-mode-expand-icon {
+  transition: transform 0.18s ease;
+}
+
+.mobile-shell .group-mode-expand-btn.open .group-mode-expand-icon {
+  transform: rotate(180deg);
+}
+
 .mobile-shell .group-workflow-bar {
   flex-wrap: nowrap;
   overflow-x: auto;
