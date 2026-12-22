@@ -20,7 +20,7 @@ function save(v: Identity[]) { try { localStorage.setItem(KEY, JSON.stringify(v)
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
 const CSS = `
-#bos-fab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9998;border:0;border-radius:999px;padding:9px 16px;background:#f59e0b;color:#1c1005;font:700 13.5px -apple-system,system-ui,sans-serif;box-shadow:0 6px 18px rgba(245,158,11,.45);cursor:pointer}
+#bos-fab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9998;border:1px solid #b7e4c7;border-radius:999px;padding:9px 16px;background:#dcf8c6;color:#075e54;font:700 13.5px -apple-system,system-ui,sans-serif;box-shadow:0 6px 18px rgba(7,94,84,.18);cursor:pointer}
 #bos-fab:active{transform:scale(.96)}
 #bos-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.38);opacity:0;pointer-events:none;transition:opacity .22s}
 #bos-backdrop.open{opacity:1;pointer-events:auto}
@@ -77,6 +77,34 @@ function applyLook(): void {
   document.documentElement.style.setProperty("--bos-font-scale", String(getFontScale() / 100));
   const stack = FONT_FAMILIES.find(([id]) => id === getFontFamily())?.[2] ?? FONT_FAMILIES[0][2];
   document.documentElement.style.setProperty("--bos-font-family", stack);
+  const [, bubbleBg, bubbleBorder] = getOwnerBubble();
+  document.documentElement.style.setProperty("--bos-owner-bubble", bubbleBg);
+  document.documentElement.style.setProperty("--bos-owner-bubble-border", bubbleBorder);
+}
+function ownerUpdated(): void {
+  applyLook();
+  try { window.dispatchEvent(new CustomEvent("plengerz-owner-updated")); } catch { /* abaikan */ }
+}
+// --- Profil admin OWNER: nama, avatar upload, warna bubble lembut ---
+export const OWNER_NAME_KEY = "plengerz.owner.name";
+export const OWNER_AVATAR_KEY = "plengerz.owner.avatar";
+export const OWNER_BUBBLE_KEY = "plengerz.owner.bubble";
+export const OWNER_BUBBLES: Array<[string, string, string]> = [
+  ["hijau", "#d9fdd3", "#b7e4c7"],
+  ["putih", "#ffffff", "#e6e2da"],
+  ["krem", "#fdf6e3", "#ecdcb0"],
+  ["biru", "#e3f0fb", "#bcd9f2"],
+  ["lavender", "#efeafd", "#d5c6f5"],
+  ["peach", "#fdeee6", "#f5cdb4"],
+];
+export function getOwnerName(): string {
+  const v = (localStorage.getItem(OWNER_NAME_KEY) || "").trim();
+  return v || "OWNER";
+}
+export function getOwnerAvatar(): string { return localStorage.getItem(OWNER_AVATAR_KEY) || ""; }
+export function getOwnerBubble(): [string, string, string] {
+  const v = localStorage.getItem(OWNER_BUBBLE_KEY);
+  return OWNER_BUBBLES.find(([id]) => id === v) ?? OWNER_BUBBLES[0];
 }
 const LOOK_CSS = `
 :root{--bos-font-scale:1}
@@ -112,6 +140,16 @@ button,input,textarea,select{font-size:calc(14px*var(--bos-font-scale))}
 #bos-sheet .font.on{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
 #bos-sheet .font .ag{display:block;font-size:19px;line-height:1.2}
 #bos-sheet .font .nm{display:block;font-size:12px;font-weight:700;color:var(--text-sub);margin-top:2px}
+#bos-sheet .ownerrow{display:flex;align-items:center;gap:12px}
+#bos-sheet .ownerava{position:relative;width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:#dcf8c6;color:#075e54;font-weight:800;font-size:20px}
+#bos-sheet .ownerava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#bos-sheet .ownerava .dot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#25d366;border:2px solid var(--surface,#fff)}
+#bos-sheet .ownerfields{flex:1;min-width:0;display:grid;gap:8px}
+#bos-sheet .ownerfields input[type=text]{border:1px solid var(--border,#e6ebf2);background:var(--rail-bg,#f2f5fa);color:var(--text-main,#111827);border-radius:999px;padding:9px 14px;font:700 14px -apple-system,system-ui,sans-serif;outline:none;width:100%;box-sizing:border-box}
+#bos-sheet .uploadbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid #b7e4c7;background:#dcf8c6;color:#075e54;border-radius:999px;padding:8px 14px;font:700 13px -apple-system,system-ui,sans-serif;cursor:pointer;width:fit-content}
+#bos-sheet .swatches{display:flex;gap:8px;flex-wrap:wrap}
+#bos-sheet .swatch{width:40px;height:40px;border-radius:50%;border:2px solid var(--border,#e6ebf2);cursor:pointer;padding:0}
+#bos-sheet .swatch.on{border-color:#25d366;box-shadow:0 0 0 2px rgba(37,211,102,.35)}
 `;
 
 export function initBosPanel(): void {
@@ -122,20 +160,30 @@ export function initBosPanel(): void {
   const fab = document.createElement("button");
   fab.id = "bos-fab";
   fab.type = "button";
-  fab.textContent = "👑 Bos";
+  fab.textContent = "● OWNER";
   const backdrop = document.createElement("div");
   backdrop.id = "bos-backdrop";
   const sheet = document.createElement("div");
   sheet.id = "bos-sheet";
   sheet.setAttribute("role", "dialog");
-  sheet.setAttribute("aria-label", "Panel Bos");
+  sheet.setAttribute("aria-label", "Panel OWNER");
 
   const close = () => { sheet.classList.remove("open"); backdrop.classList.remove("open"); };
   const render = () => {
     const ids = load();
     sheet.innerHTML = `
       <div class="grab"></div>
-      <div class="head"><h3>👑 Panel Bos</h3><button class="x" data-close aria-label="Tutup">✕</button></div>
+      <div class="head"><h3><span style="color:#25d366">●</span> Panel OWNER</h3><button class="x" data-close aria-label="Tutup">✕</button></div>
+      <h4>Profil admin</h4>
+      <div class="ownerrow">
+        <span class="ownerava">${getOwnerAvatar() ? `<img src="${esc(getOwnerAvatar())}" alt="">` : esc((getOwnerName()[0] || "O").toUpperCase())}<span class="dot"></span></span>
+        <span class="ownerfields">
+          <input type="text" id="bos-owner-name" value="${esc(getOwnerName())}" maxlength="24" aria-label="Nama OWNER" autocomplete="off">
+          <label class="uploadbtn">🖼 Upload avatar<input type="file" id="bos-owner-avatar" accept="image/*" hidden></label>
+        </span>
+      </div>
+      <h4>Warna bubble OWNER</h4>
+      <div class="swatches">${OWNER_BUBBLES.map(([id, bg]) => `<button class="swatch ${getOwnerBubble()[0] === id ? "on" : ""}" data-owner-bubble="${id}" style="background:${bg}" aria-label="Bubble ${id}" title="${id}"></button>`).join("")}</div>
       <p>Bos owner. Tunjuk satu bot jadi <b>Commander</b> pengatur tugas; bot lain tetap kasih saran, sanggahan, dan ide lewat <b>Review</b>. Keputusan akhir di Bos.</p>
       <div class="warn"><span>⚠️</span><span>Approval pembayaran, password, hapus data, dan kirim ke orang lain tetap manual. Coba akun cadangan dulu.</span></div>
       <h4>Tema</h4>
@@ -151,6 +199,35 @@ export function initBosPanel(): void {
       <div class="addrow"><input id="bos-name" placeholder="Nama bot" autocomplete="off"><button id="bos-add">Tambah</button></div>
       <p class="foot">Kuota dan approval cepat ada di Ringkasan + tab Broadcast bawaan. Template di atas tinggal tempel.</p>`;
     sheet.querySelector("[data-close]")?.addEventListener("click", close);
+    sheet.querySelector<HTMLInputElement>("#bos-owner-name")?.addEventListener("change", (e) => {
+      const v = (e.target as HTMLInputElement).value.trim() || "OWNER";
+      try { localStorage.setItem(OWNER_NAME_KEY, v); } catch { /* abaikan */ }
+      ownerUpdated(); render();
+    });
+    sheet.querySelector<HTMLInputElement>("#bos-owner-avatar")?.addEventListener("change", (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        try { localStorage.setItem(OWNER_AVATAR_KEY, canvas.toDataURL("image/jpeg", 0.85)); } catch { /* abaikan */ }
+        ownerUpdated(); render();
+      };
+      img.src = url;
+    });
+    sheet.querySelectorAll<HTMLButtonElement>("[data-owner-bubble]").forEach((b) =>
+      b.addEventListener("click", () => {
+        try { localStorage.setItem(OWNER_BUBBLE_KEY, b.dataset.ownerBubble || "hijau"); } catch { /* abaikan */ }
+        ownerUpdated(); render();
+      }));
     sheet.querySelectorAll<HTMLButtonElement>("[data-theme]").forEach((b) =>
       b.addEventListener("click", () => { try { localStorage.setItem(THEME_KEY, b.dataset.theme || "terang"); } catch { /* abaikan */ } applyLook(); render(); }));
     sheet.querySelector<HTMLInputElement>("#bos-font")?.addEventListener("input", (e) => {

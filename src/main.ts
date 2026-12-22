@@ -3852,13 +3852,14 @@ function bosMsgExtrasHtml(groupId: string, msgId: string): string {
   const picker = bosOpenReactionMsgId === msgId
     ? `<span class="bos-reaction-picker">${BOS_REACTION_EMOJIS.map((e) => `<button class="bos-reaction-pick ${mine.includes(e) ? "active" : ""}" data-bos-react-msg-id="${escapeHtml(msgId)}" data-bos-react-emoji="${e}" type="button" aria-label="${tHtml("添加反应")} ${e}">${e}</button>`).join("")}</span>`
     : "";
-  return `<div class="bos-msg-extras">${chips}${picker}<button class="bos-extra-btn" data-bos-react-open="${escapeHtml(msgId)}" type="button" title="${tHtml("添加反应")}" aria-label="${tHtml("添加反应")}">😊</button><button class="bos-extra-btn" data-quote-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}">↩</button><button class="bos-extra-btn ${pinned ? "active" : ""}" data-bos-pin-msg-id="${escapeHtml(msgId)}" type="button" title="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}" aria-label="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}">📌</button></div>`;
+  const soft = (paths: string) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  return `<div class="bos-msg-extras">${chips}${picker}<button class="bos-extra-btn" data-bos-react-open="${escapeHtml(msgId)}" type="button" title="${tHtml("添加反应")}" aria-label="${tHtml("添加反应")}">${soft('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.8 1.2 2 1.9 3.5 1.9s2.7-.7 3.5-1.9"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/>')}</button><button class="bos-extra-btn" data-quote-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}">${soft('<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>')}</button><button class="bos-extra-btn" data-copy-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}">${soft('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>')}</button><button class="bos-extra-btn ${pinned ? "active" : ""}" data-bos-pin-msg-id="${escapeHtml(msgId)}" type="button" title="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}" aria-label="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}">${soft('<path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/>')}</button></div>`;
 }
 function bosPinnedBarHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
   const ids = bosPinnedMsgs[group.id] ?? [];
   const msgs = ids.map((id) => group.messages.find((m) => m.id === id)).filter((m): m is GroupChatMessage => Boolean(m?.content.trim()));
   if (!msgs.length) return "";
-  return `<div class="bos-pinned-bar"><span class="bos-pinned-label">📌 ${tHtml("已置顶消息")} (${msgs.length})</span>${msgs.map((m) => `<span class="bos-pinned-item"><button class="bos-pinned-jump" data-bos-jump-msg-id="${escapeHtml(m.id)}" type="button" title="${tHtml("跳转到消息")}"><strong>${escapeHtml(m.role === "user" ? t("我") : resolveGroupMessageSenderName(state, m))}:</strong> ${escapeHtml(m.content.replace(/\s+/g, " ").trim().slice(0, 80))}</button><button class="bos-pinned-unpin" data-bos-pin-msg-id="${escapeHtml(m.id)}" type="button" title="${tHtml("取消置顶消息")}" aria-label="${tHtml("取消置顶消息")}">×</button></span>`).join("")}</div>`;
+  return `<div class="bos-pinned-bar"><span class="bos-pinned-label">${tHtml("已置顶消息")} (${msgs.length})</span>${msgs.map((m) => `<span class="bos-pinned-item"><button class="bos-pinned-jump" data-bos-jump-msg-id="${escapeHtml(m.id)}" type="button" title="${tHtml("跳转到消息")}"><strong>${escapeHtml(m.role === "user" ? bosOwnerName() : resolveGroupMessageSenderName(state, m))}:</strong> ${escapeHtml(m.content.replace(/\s+/g, " ").trim().slice(0, 80))}</button><button class="bos-pinned-unpin" data-bos-pin-msg-id="${escapeHtml(m.id)}" type="button" title="${tHtml("取消置顶消息")}" aria-label="${tHtml("取消置顶消息")}">×</button></span>`).join("")}</div>`;
 }
 const groupAttachedFiles: Record<string, DirectDraftAttachment[]> = {};
 const groupTargets: Record<string, AccountKey[]> = {};
@@ -7886,9 +7887,18 @@ function bosMemberColorStyle(seed: string, index?: number): string {
   return `--member-color:${c.color};--member-soft:${c.soft};--member-border:${c.border};`;
 }
 
+function bosOwnerName(): string {
+  try { return (localStorage.getItem("plengerz.owner.name") || "").trim() || "OWNER"; } catch { return "OWNER"; }
+}
 function renderUserAvatarHtml(): string {
-  // Avatar owner Bos: mahkota + inisial, tidak pernah kosong
-  return `<div class="chat-user-avatar bos-owner-avatar" title="Bos (owner)" aria-label="Bos (owner)"><span aria-hidden="true">👑</span><strong aria-hidden="true">B</strong></div>`;
+  // Avatar OWNER: foto upload Bos bila ada, selain itu inisial; ikon bulat hijau, tanpa mahkota
+  let avatar = "";
+  try { avatar = localStorage.getItem("plengerz.owner.avatar") || ""; } catch { avatar = ""; }
+  const name = bosOwnerName();
+  const inner = avatar.startsWith("data:image/")
+    ? `<img class="bos-owner-photo" src="${escapeHtml(avatar)}" alt="">`
+    : `<strong aria-hidden="true">${escapeHtml((name[0] || "O").toUpperCase())}</strong>`;
+  return `<div class="chat-user-avatar bos-owner-avatar" title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}">${inner}<span class="bos-owner-dot" aria-hidden="true"></span></div>`;
 }
 function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
   const mode = group.workflowMode ?? "parallel";
@@ -7900,7 +7910,7 @@ function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord):
     const isCmd = commander ? sameAccountKey(m, commander) : false;
     return `<span class="bos-admin-member" style="${bosMemberColorStyle(`${m.providerId}:${m.uuid}`, idx)}">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span class="bos-member-name">${escapeHtml(meta.alias)}</span>${isCmd ? `<em>${tHtml("指挥官")}</em>` : ""}</span>`;
   }).join("");
-  return `<details class="bos-admin-panel"><summary>👑 ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>Bos</strong></div><div class="bos-admin-row"><span>${tHtml("指挥官")}</span><strong>${escapeHtml(commanderName)}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
+  return `<details class="bos-admin-panel"><summary><span class="bos-owner-dot-inline" aria-hidden="true"></span> ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>${escapeHtml(bosOwnerName())}</strong></div><div class="bos-admin-row"><span>${tHtml("指挥官")}</span><strong>${escapeHtml(commanderName)}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
 }
 
 function groupHasNeedsAuth(group: GroupChatRecord): boolean {
@@ -16302,7 +16312,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       ${cueStageError ? `<div class="update-error-box cue-direct-err" role="alert">${escapeHtml(tBackend(cueStageError))}</div>` : ""}
       <div class="group-messages" data-chat-scroll-key="direct:${escapeHtml(cfg.providerId)}:${escapeHtml(cfg.uuid)}">${renderHistory(page)}${msgsHtml}</div>
       <div class="group-composer cue-direct-composer">
-        <input id="direct-file-input" type="file" multiple hidden />
+        <input id="direct-file-input" type="file" multiple hidden /><input id="direct-gallery-input" type="file" accept="image/*" multiple hidden />
         <div id="direct-slash-menu" class="group-mention-menu slash-menu" hidden></div>
         <div class="group-input-row">
           <div class="composer-input-box">
@@ -16315,6 +16325,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                 placeholder="${escapeHtml(inputPlaceholder)}"
               >${escapeHtml(draftVal)}</textarea>
               <div class="composer-inline-actions">
+                <button id="direct-gallery-btn" class="btn direct-attach-btn" type="button" title="Galeri foto" aria-label="Galeri foto" ${cueDirectSending ? "disabled" : ""}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
                 <button id="direct-attach-btn" class="btn direct-attach-btn" type="button" title="${escapeHtml(attachTitle)}" aria-label="${escapeHtml(attachTitle)}" ${cueDirectSending ? "disabled" : ""}>+</button>
                 <button id="direct-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("管理 / 插入 Prompt 模板（输入 / 也可呼出）")}">${ICON_TEMPLATE}</button>
                 <button id="direct-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
@@ -18042,7 +18053,7 @@ function renderGroupMessagesHtml(
                 ? (() => {
                     const qSender =
                       quotedRefMsg.role === "user"
-                        ? t("我")
+                        ? bosOwnerName()
                         : resolveGroupMessageSenderName(state, quotedRefMsg);
                     const qSnippet = quotedRefMsg.content.replace(/\s+/g, " ").trim().slice(0, 120);
                     return `<div class="group-msg-quote-ref"><span class="group-msg-quote-sender">${escapeHtml(qSender)}：</span>${escapeHtml(qSnippet)}</div>`;
@@ -18066,7 +18077,6 @@ function renderGroupMessagesHtml(
                       ${quotedRefHtml}
                       ${userTextHtml}
                       ${userMediaHtml}
-                      ${bosMsgExtrasHtml(activeGroup.id, msg.id)}
                       ${bosBubbleTimeHtml(msg.createdAtMs)}
                       <div class="group-save-ctx-wrap">
                         <button class="group-pin-icon-btn" data-resend-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("重发消息")}" aria-label="${tHtml("重发消息")}" type="button" ${groupSending ? "disabled" : ""}>${ICON_REFRESH}</button>
@@ -18076,6 +18086,7 @@ function renderGroupMessagesHtml(
                         <button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("沉淀到共享上下文")}" aria-label="${tHtml("沉淀到共享上下文")}" type="button">${ICON_PIN}</button>
                       </div>
                     </div>
+                    ${bosMsgExtrasHtml(activeGroup.id, msg.id)}
                   </div>
                   ${renderUserAvatarHtml()}
                 </div>
@@ -18264,10 +18275,10 @@ function renderGroupMessagesHtml(
                       ${canContinueCommander ? `<button class="mini-btn primary-text" data-retry-msg-id="${escapeHtml(msg.id)}" data-continue-commander type="button">${tHtml("继续指挥")}</button>` : ""}
                       ${canSummarizeAgain ? `<button class="mini-btn" data-retry-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("重新汇总")}</button>` : ""}
                     </div>` : ""}
-                    ${msg.content.trim() ? bosMsgExtrasHtml(activeGroup.id, msg.id) : ""}
                     ${bosBubbleTimeHtml(msg.createdAtMs)}
                     ${pinHoverAction}
                   </div>
+                  ${msg.content.trim() ? bosMsgExtrasHtml(activeGroup.id, msg.id) : ""}
                 </div>
               </div>
             `;
@@ -18789,13 +18800,13 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         <div class="group-input-wrap">
           <div id="group-mention-menu" class="group-mention-menu" hidden></div>
           <div id="group-slash-menu" class="group-mention-menu slash-menu" hidden></div>
-          <input id="group-file-input" type="file" multiple hidden />
+          <input id="group-file-input" type="file" multiple hidden /><input id="group-gallery-input" type="file" accept="image/*" multiple hidden />
           <div class="group-input-row">
             <div class="composer-input-box">
               ${
                 activeQuoteMsg
                   ? `<div class="group-quote-bar">
-                      <span class="group-quote-bar-text">${tHtml("引用")} <strong>${escapeHtml(activeQuoteMsg.role === "user" ? t("我") : resolveGroupMessageSenderName(state, activeQuoteMsg))}</strong>：${escapeHtml(activeQuoteMsg.content.replace(/\s+/g, " ").trim().slice(0, 120))}</span>
+                      <span class="group-quote-bar-text">${tHtml("引用")} <strong>${escapeHtml(activeQuoteMsg.role === "user" ? bosOwnerName() : resolveGroupMessageSenderName(state, activeQuoteMsg))}</strong>：${escapeHtml(activeQuoteMsg.content.replace(/\s+/g, " ").trim().slice(0, 120))}</span>
                       <button id="group-quote-clear-btn" class="group-quote-clear" type="button" title="${tHtml("取消引用")}" aria-label="${tHtml("取消引用")}">×</button>
                     </div>`
                   : ""
@@ -18809,6 +18820,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                   placeholder="${isMobilePlatform(state.platform) ? t("输入消息，@ 点名…") : t("输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）")}"
                 >${escapeHtml(draftVal)}</textarea>
                 <div class="composer-inline-actions">
+                  <button id="group-gallery-btn" class="btn direct-attach-btn" type="button" title="Galeri foto" aria-label="Galeri foto" ${groupSending ? "disabled" : ""}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
                   <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml(isMobilePlatform(state.platform) ? "附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）" : "附加图片或文件（≤ 50MB 直接上传，> 50MB 自动按本地路径引用；最多 6 个）")}" aria-label="${tHtml("附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）")}" ${groupSending ? "disabled" : ""}>+</button>
                   <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
                   <button id="group-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
@@ -22655,6 +22667,15 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (snapshot) snapshot.notice = msg;
     });
   });
+  document.querySelector("#group-gallery-btn")?.addEventListener("click", () => {
+    document.querySelector<HTMLInputElement>("#group-gallery-input")?.click();
+  });
+  document.querySelector<HTMLInputElement>("#group-gallery-input")?.addEventListener("change", (ev) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    const picked = Array.from(input.files ?? []);
+    input.value = "";
+    if (picked.length > 0) void appendGroupFiles(picked);
+  });
   document.querySelector<HTMLInputElement>("#group-file-input")?.addEventListener("change", (ev) => {
     const input = ev.currentTarget as HTMLInputElement;
     const picked = Array.from(input.files ?? []);
@@ -25865,6 +25886,17 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       void pickDesktopComposerFiles(directAttachedFiles, activeDraftKey, "#direct-file-input", (msg) => {
         cueStageError = msg;
       });
+    });
+    document.querySelector("#direct-gallery-btn")?.addEventListener("click", () => {
+      document.querySelector<HTMLInputElement>("#direct-gallery-input")?.click();
+    });
+    document.querySelector<HTMLInputElement>("#direct-gallery-input")?.addEventListener("change", (ev) => {
+      const input = ev.currentTarget as HTMLInputElement;
+      const picked = Array.from(input.files ?? []);
+      input.value = "";
+      if (picked.length > 0) {
+        void appendDirectFiles(picked);
+      }
     });
     document.querySelector<HTMLInputElement>("#direct-file-input")?.addEventListener("change", (ev) => {
       const input = ev.currentTarget as HTMLInputElement;
@@ -33164,4 +33196,5 @@ function bindImChannelEvents(): void {
   };
 
 try { initBosPanel(); } catch { /* panel opsional */ }
+try { window.addEventListener("plengerz-owner-updated", () => { try { render(); } catch { /* abaikan */ } }); } catch { /* abaikan */ }
 void bootstrap();

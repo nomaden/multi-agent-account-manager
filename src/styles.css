@@ -17856,3 +17856,39 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
 :root[data-theme="dark"] .group-bubble.assistant::before{background:color-mix(in srgb,var(--member-color,#334155) 16%,#1f2c34)}
 :root[data-theme="dark"] .bos-bubble-time{color:#8696a0}
 :root[data-theme="dark"] .group-bubble.user .bos-bubble-time{color:rgba(255,247,214,.78)}
+
+/* Plengerz 23 Des: OWNER hijau tanpa mahkota, bubble lembut bisa diganti,
+   ikon aksi di luar bubble warna lembut, teksblok prompt + copy. */
+.bos-owner-avatar{position:relative;background:#dcf8c6!important;color:#075e54!important;overflow:visible!important}
+.bos-owner-avatar strong{font-size:15px;line-height:1}
+.bos-owner-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.bos-owner-dot{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#25d366;border:2px solid var(--list-bg,#fff)}
+.bos-owner-dot-inline{display:inline-block;width:9px;height:9px;border-radius:50%;background:#25d366;vertical-align:middle}
+.group-bubble.user{background:var(--bos-owner-bubble,#d9fdd3)!important;color:#111b21!important;border:1px solid var(--bos-owner-bubble-border,#b7e4c7)!important;box-shadow:0 1px 1px rgba(11,20,26,.14)}
+.group-bubble.user .group-msg-text,.group-bubble.user .group-msg-text *{color:#111b21!important}
+.group-bubble.user a{color:#027eb5!important}
+.group-bubble.user code{background:rgba(7,94,84,.08)!important;color:#075e54!important}
+.group-bubble.user .group-msg-quote-ref{background:rgba(7,94,84,.07);color:#3b4a54;border-left:3px solid #25d366}
+.group-bubble.user .group-msg-targets{color:#075e54}
+.group-bubble.user::after{background:var(--bos-owner-bubble,#d9fdd3);border-right:1px solid var(--bos-owner-bubble-border,#b7e4c7)}
+.group-bubble.user .bos-bubble-time{color:#667781}
+.group-bubble.assistant{border-color:color-mix(in srgb,var(--member-border,#e6e2da) 55%,#ffffff)}
+.group-bubble.assistant::before{border-left-color:color-mix(in srgb,var(--member-border,#e6e2da) 55%,#ffffff)}
+.bos-msg-extras{margin-top:3px;gap:2px;opacity:.92}
+.group-msg.user .bos-msg-extras{justify-content:flex-end}
+.bos-extra-btn{border:0;background:transparent;color:#8696a0;min-width:28px;height:26px;padding:0 5px;border-radius:999px}
+.bos-extra-btn:active{background:rgba(134,150,160,.16)}
+.bos-extra-btn.active{background:rgba(37,211,102,.14);color:#128c7e}
+.bos-reaction-chip,.bos-reaction-pick{border:1px solid rgba(134,150,160,.35);background:transparent;color:#667781}
+.bos-reaction-chip.active,.bos-reaction-pick.active{background:rgba(37,211,102,.12);border-color:rgba(37,211,102,.45)}
+.group-msg-text,.md-pre,.md-pre code{-webkit-user-select:text;user-select:text}
+.md-code-block{border:1px solid rgba(134,150,160,.35);border-radius:10px;overflow:hidden;margin:6px 0;background:rgba(134,150,160,.08)}
+.md-code-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 10px;background:rgba(134,150,160,.12)}
+.md-code-lang{font-size:11px;color:#667781;text-transform:uppercase;letter-spacing:.04em}
+.md-copy-code-btn{border:0;background:transparent;color:#128c7e;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;cursor:pointer}
+.md-copy-code-btn:active{background:rgba(37,211,102,.16)}
+.md-pre{margin:0;padding:9px 11px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.5}
+:root[data-theme="dark"] .group-bubble.user{background:color-mix(in srgb,var(--bos-owner-bubble,#d9fdd3) 26%,#1f2c34)!important;color:#e9edef!important;border-color:rgba(37,211,102,.35)!important}
+:root[data-theme="dark"] .group-bubble.user .group-msg-text,:root[data-theme="dark"] .group-bubble.user .group-msg-text *{color:#e9edef!important}
+:root[data-theme="dark"] .group-bubble.user::after{background:color-mix(in srgb,var(--bos-owner-bubble,#d9fdd3) 26%,#1f2c34);border-right-color:rgba(37,211,102,.35)}
+:root[data-theme="dark"] .group-bubble.user .bos-bubble-time{color:#8696a0}
