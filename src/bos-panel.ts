@@ -60,7 +60,7 @@ const FONT_FAMILY_KEY = "bos_font_family";
 const THEMES: Array<[BosTheme, string]> = [["terang", "Terang Muse"], ["gelap", "Gelap"], ["navy", "Navy"]];
 // Stack font sistem saja: tanpa unduhan webfont, hemat kuota dan jalan offline.
 const FONT_FAMILIES: Array<[string, string, string]> = [
-  ["bawaan", "Bawaan", "-apple-system,system-ui,\"Segoe UI\",Roboto,sans-serif"],
+  ["bawaan", "Sistem", "-apple-system,system-ui,\"Segoe UI\",Roboto,sans-serif"],
   ["sans", "Sans", "Roboto,Arial,\"Helvetica Neue\",sans-serif"],
   ["serif", "Serif", "Georgia,\"Noto Serif\",\"Times New Roman\",serif"],
   ["mono", "Mono", "ui-monospace,\"Roboto Mono\",Consolas,monospace"],

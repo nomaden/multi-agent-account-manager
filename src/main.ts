@@ -1271,6 +1271,23 @@ function inferImageMimeFromName(name: string): string | null {
   return map[ext] ?? null;
 }
 
+function inferVideoMimeFromName(name: string): string | null {
+  const dot = name.lastIndexOf(".");
+  if (dot < 0) return null;
+  const ext = name.slice(dot + 1).trim().toLowerCase();
+  const map: Record<string, string> = {
+    mp4: "video/mp4",
+    m4v: "video/x-m4v",
+    mov: "video/quicktime",
+    webm: "video/webm",
+    mkv: "video/x-matroska",
+    avi: "video/x-msvideo",
+    "3gp": "video/3gpp",
+    "3gpp": "video/3gpp",
+  };
+  return map[ext] ?? null;
+}
+
 function isHeicMimeOrName(name: string, mime: string): boolean {
   const m = mime.trim().toLowerCase();
   if (m === "image/heic" || m === "image/heif" || m === "image/heic-sequence" || m === "image/heif-sequence") {
@@ -1457,6 +1474,22 @@ function renderComposerAttachTray(files: DirectDraftAttachment[], removeAttr: st
   if (!files || files.length === 0) return "";
   const cards = files
     .map((f, idx) => {
+      if (f.previewDataUrl && f.mimeType.toLowerCase().startsWith("video/")) {
+        return `
+          <div class="composer-attach-img-card">
+            <video
+              class="composer-attach-img-thumb"
+              src="${escapeHtml(f.previewDataUrl)}"
+              title="${escapeHtml(f.name)}"
+              controls
+              muted
+              playsinline
+              preload="metadata"
+            ></video>
+            <button class="composer-attach-del" ${removeAttr}="${idx}" type="button" aria-label="${tHtml("移除附件")}">×</button>
+          </div>
+        `;
+      }
       if (f.previewDataUrl) {
         return `
           <div class="composer-attach-img-card">
@@ -16312,7 +16345,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       ${cueStageError ? `<div class="update-error-box cue-direct-err" role="alert">${escapeHtml(tBackend(cueStageError))}</div>` : ""}
       <div class="group-messages" data-chat-scroll-key="direct:${escapeHtml(cfg.providerId)}:${escapeHtml(cfg.uuid)}">${renderHistory(page)}${msgsHtml}</div>
       <div class="group-composer cue-direct-composer">
-        <input id="direct-file-input" type="file" multiple hidden /><input id="direct-gallery-input" type="file" accept="image/*" multiple hidden />
+        <input id="direct-file-input" type="file" multiple hidden /><input id="direct-gallery-input" type="file" accept="image/*,video/*" multiple hidden />
         <div id="direct-slash-menu" class="group-mention-menu slash-menu" hidden></div>
         <div class="group-input-row">
           <div class="composer-input-box">
@@ -16325,7 +16358,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                 placeholder="${escapeHtml(inputPlaceholder)}"
               >${escapeHtml(draftVal)}</textarea>
               <div class="composer-inline-actions">
-                <button id="direct-gallery-btn" class="btn direct-attach-btn" type="button" title="Galeri foto" aria-label="Galeri foto" ${cueDirectSending ? "disabled" : ""}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
+                <button id="direct-gallery-btn" class="btn direct-attach-btn" type="button" title="Galeri foto & video" aria-label="Galeri foto & video" ${cueDirectSending ? "disabled" : ""}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
                 <button id="direct-attach-btn" class="btn direct-attach-btn" type="button" title="${escapeHtml(attachTitle)}" aria-label="${escapeHtml(attachTitle)}" ${cueDirectSending ? "disabled" : ""}>+</button>
                 <button id="direct-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("管理 / 插入 Prompt 模板（输入 / 也可呼出）")}">${ICON_TEMPLATE}</button>
                 <button id="direct-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
@@ -18800,7 +18833,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         <div class="group-input-wrap">
           <div id="group-mention-menu" class="group-mention-menu" hidden></div>
           <div id="group-slash-menu" class="group-mention-menu slash-menu" hidden></div>
-          <input id="group-file-input" type="file" multiple hidden /><input id="group-gallery-input" type="file" accept="image/*" multiple hidden />
+          <input id="group-file-input" type="file" multiple hidden /><input id="group-gallery-input" type="file" accept="image/*,video/*" multiple hidden />
           <div class="group-input-row">
             <div class="composer-input-box">
               ${
@@ -18820,7 +18853,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                   placeholder="${isMobilePlatform(state.platform) ? t("输入消息，@ 点名…") : t("输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）")}"
                 >${escapeHtml(draftVal)}</textarea>
                 <div class="composer-inline-actions">
-                  <button id="group-gallery-btn" class="btn direct-attach-btn" type="button" title="Galeri foto" aria-label="Galeri foto" ${groupSending ? "disabled" : ""}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
+                  <button id="group-gallery-btn" class="btn direct-attach-btn" type="button" title="Galeri foto & video" aria-label="Galeri foto & video" ${groupSending ? "disabled" : ""}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
                   <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml(isMobilePlatform(state.platform) ? "附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）" : "附加图片或文件（≤ 50MB 直接上传，> 50MB 自动按本地路径引用；最多 6 个）")}" aria-label="${tHtml("附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）")}" ${groupSending ? "disabled" : ""}>+</button>
                   <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
                   <button id="group-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
@@ -22498,11 +22531,13 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       }
       const rawMime = (file.type || "").trim();
       const inferredImgMime = inferImageMimeFromName(file.name);
-      const mime = rawMime || inferredImgMime || "application/octet-stream";
+      const inferredVideoMime = inferVideoMimeFromName(file.name);
+      const mime = rawMime || inferredImgMime || inferredVideoMime || "application/octet-stream";
       const lowerMime = mime.toLowerCase();
       const isImg = lowerMime.startsWith("image/") || Boolean(inferredImgMime);
+      const isVideo = lowerMime.startsWith("video/") || Boolean(inferredVideoMime);
       const isMedia =
-        isImg || lowerMime.startsWith("video/") || lowerMime.startsWith("audio/");
+        isImg || isVideo || lowerMime.startsWith("audio/");
       try {
         if (!isMedia && file.size <= 60 * 1024) {
           const text = await file.text();
@@ -22520,11 +22555,17 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         const { dataUrl, base64 } = await readFileAsBase64(file);
         const fallbackExt = isImg ? "png" : "bin";
         let finalName = file.name || `${isImg ? "image" : "file"}-${Date.now()}.${fallbackExt}`;
-        let finalMime = isImg && !lowerMime.startsWith("image/") ? inferredImgMime || "image/png" : mime;
+        let finalMime = isImg && !lowerMime.startsWith("image/")
+          ? inferredImgMime || "image/png"
+          : isVideo && !lowerMime.startsWith("video/")
+            ? inferredVideoMime || "video/mp4"
+            : mime;
         let finalSize = file.size;
         let finalBase64 = base64;
         let finalPreview: string | undefined =
-          canPreviewImageMime(finalMime, state.platform) && file.size <= 12 * 1024 * 1024
+          (canPreviewImageMime(finalMime, state.platform) ||
+            finalMime.toLowerCase().startsWith("video/")) &&
+          file.size <= 12 * 1024 * 1024
             ? dataUrl
             : undefined;
 
