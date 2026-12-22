@@ -17,8 +17,11 @@
   },
   "bundle": {
     "active": true,
-    "shortDescription": "AI 助手账号切换器",
-    "targets": ["dmg", "nsis"],
+    "shortDescription": "Pengelola akun Muse Bos",
+    "targets": [
+      "dmg",
+      "nsis"
+    ],
     "macOS": {
       "minimumSystemVersion": "14.0"
     },

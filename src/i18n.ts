@@ -17,7 +17,7 @@ function loadLanguage(): AppLanguage {
 
 let language = loadLanguage();
 document.documentElement.lang = language;
-document.title = language === "zh-CN" ? "叠号" : "Bos Multi-Bot · Pengelola Akun Muse";
+document.title = "Plengerz · Pengelola Akun Muse";
 
 export function getLanguage(): AppLanguage {
   return language;
@@ -26,7 +26,7 @@ export function getLanguage(): AppLanguage {
 export function setLanguage(next: AppLanguage): void {
   language = next;
   document.documentElement.lang = next;
-  document.title = next === "zh-CN" ? "叠号" : "Bos Multi-Bot · Pengelola Akun Muse";
+  document.title = "Plengerz · Pengelola Akun Muse";
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
   } catch {
@@ -53,13 +53,13 @@ function interpolate(message: string, values: MessageValue[]): string {
 
 export function t(source: string, ...values: MessageValue[]): string {
   const dict = translationsByLanguage[language];
-  const message = dict && Object.hasOwn(dict, source) ? dict[source] : source;
+  const message = (dict && Object.hasOwn(dict, source) ? dict[source] : source).replaceAll("Bos Multi-Bot", "Plengerz").replaceAll("Diehao", "Plengerz");
   return interpolate(message, values);
 }
 
 export function tHtml(source: string, ...values: MessageValue[]): string {
   const dict = translationsByLanguage[language];
-  const message = dict && Object.hasOwn(dict, source) ? escapeHtml(dict[source]) : source;
+  const message = dict && Object.hasOwn(dict, source) ? escapeHtml(dict[source].replaceAll("Bos Multi-Bot", "Plengerz").replaceAll("Diehao", "Plengerz")) : source;
   return interpolate(message, values);
 }
 
