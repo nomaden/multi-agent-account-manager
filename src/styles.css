@@ -17664,3 +17664,131 @@ html[data-platform="android"] .inline-proxy-sponsor-cta,
 html[data-platform="ios"] .inline-proxy-sponsor-cta {
   margin-left: auto;
 }
+
+/* Plengerz — composer satu baris ala WhatsApp (fork Bos).
+   Kolom chat pill lebar penuh, lampiran/template/catatan ringkas di
+   samping kanan di dalam pill, tombol Kirim tetap di luar pill. */
+.group-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.group-input-row .composer-input-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.composer-field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.composer-field-row .group-chat-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  min-height: 46px;
+  max-height: 140px;
+  padding: 12px 2px 12px 16px;
+  line-height: 22px;
+  font-size: calc(15px * var(--bos-font-scale, 1));
+  white-space: pre-wrap;
+  overflow-y: auto;
+}
+.composer-field-row .group-chat-input::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.composer-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  padding: 0 6px 6px 0;
+}
+.composer-inline-actions .direct-attach-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 19px;
+  line-height: 1;
+  box-shadow: none;
+}
+.composer-inline-actions .direct-attach-btn:hover,
+.composer-inline-actions .direct-attach-btn:active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.composer-inline-actions .direct-attach-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.group-input-row .group-send-btn {
+  flex: none;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
+  font-size: calc(14px * var(--bos-font-scale, 1));
+  font-weight: 700;
+}
+.group-input-row .composer-attach-tray {
+  padding: 10px 12px 4px;
+  border-bottom: none;
+}
+.group-input-row .group-quote-bar {
+  margin: 8px 8px 0;
+  border-radius: 16px;
+}
+/* Mobile: pill tetap lebar, aksi di dalam pill makin ringkas. */
+.mobile-shell .group-input-row,
+.wx-mobile .group-input-row {
+  gap: 6px;
+}
+.mobile-shell .group-input-row .composer-input-box,
+.wx-mobile .group-input-row .composer-input-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 24px;
+}
+.mobile-shell .composer-field-row .group-chat-input,
+.wx-mobile .composer-field-row .group-chat-input {
+  min-height: 46px;
+  max-height: 140px;
+  padding: 12px 2px 12px 15px;
+  line-height: 22px;
+  font-size: calc(15px * var(--bos-font-scale, 1));
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+.mobile-shell .composer-inline-actions,
+.wx-mobile .composer-inline-actions {
+  padding: 0 4px 7px 0;
+}
+.mobile-shell .composer-inline-actions .direct-attach-btn,
+.wx-mobile .composer-inline-actions .direct-attach-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+}
+.mobile-shell .group-input-row .group-send-btn,
+.wx-mobile .group-input-row .group-send-btn {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+}

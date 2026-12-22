@@ -1449,7 +1449,7 @@ function utf8ToBase64(text: string): string {
 function autoResizeComposerTextarea(el: HTMLTextAreaElement | null): void {
   if (!el) return;
   el.style.height = "auto";
-  const next = Math.min(Math.max(el.scrollHeight, 36), 132);
+  const next = Math.min(Math.max(el.scrollHeight, 46), 140);
   el.style.height = `${next}px`;
 }
 
@@ -16219,18 +16219,22 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
         <input id="direct-file-input" type="file" multiple hidden />
         <div id="direct-slash-menu" class="group-mention-menu slash-menu" hidden></div>
         <div class="group-input-row">
-          <button id="direct-attach-btn" class="btn direct-attach-btn" type="button" title="${escapeHtml(attachTitle)}" ${cueDirectSending ? "disabled" : ""}>+</button>
-          <button id="direct-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("管理 / 插入 Prompt 模板（输入 / 也可呼出）")}">${ICON_TEMPLATE}</button>
-          <button id="direct-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
-          ${!isMobile ? `<button class="btn direct-attach-btn" data-insert-workflow-prompt="direct" type="button" title="${tHtml("让当前 AI 生成可导入创意工作台的工作流")}">✨</button>` : ""}
           <div class="composer-input-box">
             ${attachTrayHtml}
-            <textarea
-              id="cue-direct-input"
-              class="group-chat-input"
-              rows="1"
-              placeholder="${escapeHtml(inputPlaceholder)}"
-            >${escapeHtml(draftVal)}</textarea>
+            <div class="composer-field-row">
+              <textarea
+                id="cue-direct-input"
+                class="group-chat-input"
+                rows="1"
+                placeholder="${escapeHtml(inputPlaceholder)}"
+              >${escapeHtml(draftVal)}</textarea>
+              <div class="composer-inline-actions">
+                <button id="direct-attach-btn" class="btn direct-attach-btn" type="button" title="${escapeHtml(attachTitle)}" aria-label="${escapeHtml(attachTitle)}" ${cueDirectSending ? "disabled" : ""}>+</button>
+                <button id="direct-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("管理 / 插入 Prompt 模板（输入 / 也可呼出）")}">${ICON_TEMPLATE}</button>
+                <button id="direct-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
+                ${!isMobile ? `<button class="btn direct-attach-btn" data-insert-workflow-prompt="direct" type="button" title="${tHtml("让当前 AI 生成可导入创意工作台的工作流")}">✨</button>` : ""}
+              </div>
+            </div>
           </div>
           ${
             hasBusyMsg
@@ -18688,10 +18692,6 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           <div id="group-slash-menu" class="group-mention-menu slash-menu" hidden></div>
           <input id="group-file-input" type="file" multiple hidden />
           <div class="group-input-row">
-            <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml(isMobilePlatform(state.platform) ? "附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）" : "附加图片或文件（≤ 50MB 直接上传，> 50MB 自动按本地路径引用；最多 6 个）")}" ${groupSending ? "disabled" : ""}>+</button>
-            <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
-            <button id="group-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
-            ${!isMobilePlatform(state.platform) ? `<button class="btn direct-attach-btn" data-insert-workflow-prompt="group" type="button" title="${tHtml("让群内 AI 生成可导入创意工作台的工作流")}">✨</button>` : ""}
             <div class="composer-input-box">
               ${
                 activeQuoteMsg
@@ -18702,12 +18702,20 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                   : ""
               }
               ${renderComposerAttachTray(groupAttachedFiles[activeGroup.id] ?? [], "data-remove-group-attach-idx")}
-              <textarea
-                id="group-chat-input"
-                class="group-chat-input"
-                rows="1"
-                placeholder="${isMobilePlatform(state.platform) ? t("输入消息，@ 点名…") : t("输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）")}"
-              >${escapeHtml(draftVal)}</textarea>
+              <div class="composer-field-row">
+                <textarea
+                  id="group-chat-input"
+                  class="group-chat-input"
+                  rows="1"
+                  placeholder="${isMobilePlatform(state.platform) ? t("输入消息，@ 点名…") : t("输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）")}"
+                >${escapeHtml(draftVal)}</textarea>
+                <div class="composer-inline-actions">
+                  <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml(isMobilePlatform(state.platform) ? "附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）" : "附加图片或文件（≤ 50MB 直接上传，> 50MB 自动按本地路径引用；最多 6 个）")}" aria-label="${tHtml("附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）")}" ${groupSending ? "disabled" : ""}>+</button>
+                  <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
+                  <button id="group-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
+                  ${!isMobilePlatform(state.platform) ? `<button class="btn direct-attach-btn" data-insert-workflow-prompt="group" type="button" title="${tHtml("让群内 AI 生成可导入创意工作台的工作流")}">✨</button>` : ""}
+                </div>
+              </div>
             </div>
             <button id="group-send-btn" class="btn primary group-send-btn" type="button" ${groupSending ? "disabled" : ""}>${groupSending ? t("发送中…") : t("发送")}</button>
           </div>

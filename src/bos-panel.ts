@@ -52,23 +52,40 @@ const CSS = `
 `;
 
 
-// --- Tema + ukuran font (tersimpan lokal) ---
+// --- Tema + jenis/ukuran font (tersimpan lokal) ---
 type BosTheme = "terang" | "gelap" | "navy";
 const THEME_KEY = "bos_theme";
 const FONT_KEY = "bos_font_scale";
+const FONT_FAMILY_KEY = "bos_font_family";
 const THEMES: Array<[BosTheme, string]> = [["terang", "Terang Muse"], ["gelap", "Gelap"], ["navy", "Navy"]];
+// Stack font sistem saja: tanpa unduhan webfont, hemat kuota dan jalan offline.
+const FONT_FAMILIES: Array<[string, string, string]> = [
+  ["bawaan", "Bawaan", "-apple-system,system-ui,\"Segoe UI\",Roboto,sans-serif"],
+  ["sans", "Sans", "Roboto,Arial,\"Helvetica Neue\",sans-serif"],
+  ["serif", "Serif", "Georgia,\"Noto Serif\",\"Times New Roman\",serif"],
+  ["mono", "Mono", "ui-monospace,\"Roboto Mono\",Consolas,monospace"],
+  ["bulat", "Bulat", "ui-rounded,\"SF Pro Rounded\",system-ui,sans-serif"],
+];
 function getTheme(): BosTheme { const v = localStorage.getItem(THEME_KEY); return v === "gelap" || v === "navy" ? v : "terang"; }
 function getFontScale(): number { const v = Number(localStorage.getItem(FONT_KEY)); return v >= 85 && v <= 130 ? v : 100; }
+function getFontFamily(): string {
+  const v = localStorage.getItem(FONT_FAMILY_KEY);
+  return FONT_FAMILIES.some(([id]) => id === v) ? (v as string) : "bawaan";
+}
 function applyLook(): void {
   document.documentElement.dataset.bosTheme = getTheme();
   document.documentElement.style.setProperty("--bos-font-scale", String(getFontScale() / 100));
+  const stack = FONT_FAMILIES.find(([id]) => id === getFontFamily())?.[2] ?? FONT_FAMILIES[0][2];
+  document.documentElement.style.setProperty("--bos-font-family", stack);
 }
 const LOOK_CSS = `
 :root{--bos-font-scale:1}
 :root[data-bos-theme="terang"]{--rail-bg:#eef2fb;--list-bg:#ffffff;--stage-bg:#f6f8fd;--surface:#ffffff;--bg:#f6f8fd;--bg-soft:#eef2fb;--card-bg:#ffffff;--panel-bg:#f6f8fd;--border:#e3e9f4;--border-strong:#ccd7ea;--text-main:#101828;--text:#101828;--text-sub:#5b6b82;--text-muted:#93a3ba;--primary:#0064e0;--primary-soft:rgba(0,100,224,.10);--card-active:#eaf2ff;--card-active-border:#bcd6ff}
 :root[data-bos-theme="gelap"]{--rail-bg:#171a21;--list-bg:#1e222b;--stage-bg:#14171d;--surface:#1e222b;--bg:#14171d;--bg-soft:#171a21;--card-bg:#232833;--panel-bg:#14171d;--border:#2e3542;--border-strong:#3d4657;--text-main:#f2f5fa;--text:#f2f5fa;--text-sub:#a9b4c6;--text-muted:#76839a;--primary:#4d9fff;--primary-soft:rgba(77,159,255,.16);--card-active:#26344a;--card-active-border:#3d5a86;--warn-bg:#3a2f14;--warn-border:#6b5518;--warn-text:#f5d67b}
 :root[data-bos-theme="navy"]{--rail-bg:#0b1730;--list-bg:#10203f;--stage-bg:#0a1428;--surface:#10203f;--bg:#0a1428;--bg-soft:#0b1730;--card-bg:#14294f;--panel-bg:#0a1428;--border:#1f3866;--border-strong:#2c4a80;--text-main:#eef4ff;--text:#eef4ff;--text-sub:#a9bede;--text-muted:#7189ad;--primary:#f5b921;--primary-soft:rgba(245,185,33,.16);--card-active:#1a3464;--card-active-border:#f5b921;--warn-bg:#3a2f14;--warn-border:#6b5518;--warn-text:#f5d67b}
-body{font-family:-apple-system,system-ui,"Segoe UI",sans-serif}
+body{font-family:var(--bos-font-family,-apple-system,system-ui,"Segoe UI",sans-serif)}
+button,input,textarea,select{font-family:var(--bos-font-family,-apple-system,system-ui,"Segoe UI",sans-serif)}
+#bos-sheet,#bos-fab{font-family:var(--bos-font-family,-apple-system,system-ui,"Segoe UI",sans-serif)}
 .wx-chat-name,.wx-contact-name{font-size:calc(15px*var(--bos-font-scale))!important}
 .wx-chat-preview,.wx-contact-sub,.wx-group-title{font-size:calc(12.5px*var(--bos-font-scale))!important}
 .wx-mobile-title,.wx-header-title{font-size:calc(20px*var(--bos-font-scale))!important}
@@ -90,6 +107,11 @@ button,input,textarea,select{font-size:calc(14px*var(--bos-font-scale))}
 #bos-sheet .sliderow .big{font-size:19px;color:var(--text-main);font-weight:800}
 #bos-sheet input[type=range]{flex:1;accent-color:var(--primary);height:32px}
 #bos-sheet .fontval{font-weight:800;min-width:46px;text-align:right}
+#bos-sheet .fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#bos-sheet .font{border:2px solid var(--border);background:var(--rail-bg);color:var(--text-main);border-radius:16px;padding:10px 6px;cursor:pointer;text-align:center}
+#bos-sheet .font.on{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+#bos-sheet .font .ag{display:block;font-size:19px;line-height:1.2}
+#bos-sheet .font .nm{display:block;font-size:12px;font-weight:700;color:var(--text-sub);margin-top:2px}
 `;
 
 export function initBosPanel(): void {
@@ -120,6 +142,8 @@ export function initBosPanel(): void {
       <div class="themes">${THEMES.map(([id, label]) => `<button class="theme ${id} ${getTheme() === id ? "on" : ""}" data-theme="${id}">${label}</button>`).join("")}</div>
       <h4>Ukuran font</h4>
       <div class="sliderow"><span class="small">A</span><input type="range" id="bos-font" min="85" max="130" step="5" value="${getFontScale()}" aria-label="Ukuran font"><span class="big">A</span><span class="fontval" id="bos-font-val">${getFontScale()}%</span></div>
+      <h4>Jenis font</h4>
+      <div class="fonts">${FONT_FAMILIES.map(([id, label, stack]) => `<button class="font ${getFontFamily() === id ? "on" : ""}" data-font-family="${id}" style="font-family:${esc(stack)}"><span class="ag">Ag</span><span class="nm">${label}</span></button>`).join("")}</div>
       <h4>Template broadcast · tap untuk salin</h4>
       <div class="chips">${TEMPLATES.map(([n], i) => `<button class="chip" data-tpl="${i}">${n}</button>`).join("")}</div>
       <h4>Identitas bot</h4>
@@ -135,6 +159,8 @@ export function initBosPanel(): void {
       applyLook();
       const val = sheet.querySelector("#bos-font-val"); if (val) val.textContent = `${v}%`;
     });
+    sheet.querySelectorAll<HTMLButtonElement>("[data-font-family]").forEach((b) =>
+      b.addEventListener("click", () => { try { localStorage.setItem(FONT_FAMILY_KEY, b.dataset.fontFamily || "bawaan"); } catch { /* abaikan */ } applyLook(); render(); }));
 
     sheet.querySelectorAll<HTMLButtonElement>("[data-tpl]").forEach((b) =>
       b.addEventListener("click", async () => {

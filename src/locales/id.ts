@@ -989,7 +989,7 @@ export const indonesian = {
   "{0} 按剩余额度自动轮换选号（与该类具体 @ 互斥）": "Rotasikan akun {0} berdasarkan sisa kuota (alternatif selain menyebut akun tertentu)",
   "{0} · 点击全选或取消该类全部成员": "{0} · Pilih atau hapus pilihan semua anggota dalam kategori ini",
   "模式": "Mode",
-  "输入消息，@ 点名…": "Pesan (@ untuk menyebut)…",
+  "输入消息，@ 点名…": "Tulis pesan…",
   "输入消息，@ 点名，/ 调出模板…": "Kirim pesan ke grup. Gunakan @ untuk anggota atau / untuk prompt…",
   "输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）": "Masukkan pesan. Gunakan @ untuk anggota, / untuk prompt, Enter untuk mengirim, dan Shift+Enter untuk baris baru.",
   "Prompt 快捷指令模板（输入 / 呼出）": "Pintasan prompt (ketik / untuk membuka)",
