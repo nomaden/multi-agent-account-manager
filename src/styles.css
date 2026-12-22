@@ -17842,3 +17842,17 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
 :root[data-theme="dark"] .group-bubble.assistant{background:color-mix(in srgb,var(--member-color,#334155) 20%,#171717)}
 :root[data-theme="dark"] .group-bubble.assistant::before{background:color-mix(in srgb,var(--member-color,#334155) 20%,#171717)}
 :root[data-theme="dark"] .bos-admin-member{background:color-mix(in srgb,var(--member-color,#334155) 18%,transparent)}
+
+/* Plengerz: bubble persis WhatsApp — putih, radius, ekor kiri atas, jam kanan bawah.
+   Warna anggota tetap di nama, ring avatar, dan garis tepi bubble. Owner tetap kanan. */
+.group-bubble{border-radius:10px;padding:7px 9px 9px 10px;box-shadow:0 1px 1px rgba(11,20,26,.16)}
+.group-bubble.assistant{background:#ffffff;border:1px solid var(--member-border,#e6e2da);border-top-left-radius:0;color:#111b21}
+.group-bubble.assistant::before{top:-1px;left:-8px;width:9px;height:13px;background:#ffffff;border-left:1px solid var(--member-border,#e6e2da);clip-path:polygon(100% 0,0 0,100% 100%)}
+.group-bubble.user{border-top-right-radius:0}
+.group-bubble.user::after{top:-1.5px;right:-8px;width:9px;height:13px;clip-path:polygon(0 0,100% 0,0 100%)}
+.bos-bubble-time{float:right;margin:8px 0 0 14px;font-size:11px;line-height:1;color:#667781;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none}
+.group-bubble.user .bos-bubble-time{color:rgba(255,247,214,.78)}
+:root[data-theme="dark"] .group-bubble.assistant{background:color-mix(in srgb,var(--member-color,#334155) 16%,#1f2c34);color:#e9edef}
+:root[data-theme="dark"] .group-bubble.assistant::before{background:color-mix(in srgb,var(--member-color,#334155) 16%,#1f2c34)}
+:root[data-theme="dark"] .bos-bubble-time{color:#8696a0}
+:root[data-theme="dark"] .group-bubble.user .bos-bubble-time{color:rgba(255,247,214,.78)}

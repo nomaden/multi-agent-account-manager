@@ -7821,6 +7821,17 @@ function formatShortTime(ms: number): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// Plengerz: jam kecil kanan bawah di dalam bubble, ala WhatsApp
+function bosBubbleTimeHtml(ms: number): string {
+  if (!ms) return "";
+  const d = new Date(ms);
+  const h24 = d.getHours();
+  const suffix = h24 >= 12 ? "PM" : "AM";
+  const h = h24 % 12 || 12;
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `<span class="bos-bubble-time">${h}:${min} ${suffix}</span>`;
+}
+
 function formatChatDividerTime(ms: number): string {
   const d = new Date(ms);
   const now = new Date();
@@ -16075,6 +16086,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                       <div class="group-bubble user">
                         ${userMediaHtml}
                         ${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, [])}</div>` : ""}
+                        ${bosBubbleTimeHtml(msg.createdAtMs)}
                       </div>
                       ${msg.content.trim() || userMedia.length > 0 ? `<div class="chat-msg-actions user">${msg.content.trim() ? `<button class="mini-link-btn" data-copy-direct-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("复制")}</button><button class="mini-link-btn" data-save-note-direct-id="${escapeHtml(msg.id)}" type="button">${tHtml("存笔记")}</button>` : ""}<button class="mini-link-btn" data-resend-direct-msg-id="${escapeHtml(msg.id)}" type="button" ${cueDirectSending ? "disabled" : ""}>${tHtml("重发")}</button></div>` : ""}
                     </div>
@@ -16169,6 +16181,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                       ${noteActionsHtml}
                       ${renderChatWorkflowActionsHtml(msg.content)}
                       ${errHtml}
+                      ${bosBubbleTimeHtml(msg.createdAtMs)}
                     </div>
                     ${copyBtnHtml ? `<div class="chat-msg-actions assistant">${copyBtnHtml}</div>` : ""}
                   </div>
@@ -18054,6 +18067,7 @@ function renderGroupMessagesHtml(
                       ${userTextHtml}
                       ${userMediaHtml}
                       ${bosMsgExtrasHtml(activeGroup.id, msg.id)}
+                      ${bosBubbleTimeHtml(msg.createdAtMs)}
                       <div class="group-save-ctx-wrap">
                         <button class="group-pin-icon-btn" data-resend-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("重发消息")}" aria-label="${tHtml("重发消息")}" type="button" ${groupSending ? "disabled" : ""}>${ICON_REFRESH}</button>
                         ${quoteUserBtnHtml}
@@ -18251,6 +18265,7 @@ function renderGroupMessagesHtml(
                       ${canSummarizeAgain ? `<button class="mini-btn" data-retry-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("重新汇总")}</button>` : ""}
                     </div>` : ""}
                     ${msg.content.trim() ? bosMsgExtrasHtml(activeGroup.id, msg.id) : ""}
+                    ${bosBubbleTimeHtml(msg.createdAtMs)}
                     ${pinHoverAction}
                   </div>
                 </div>
