@@ -20,7 +20,7 @@ function save(v: Identity[]) { try { localStorage.setItem(KEY, JSON.stringify(v)
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
 const CSS = `
-#bos-fab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9998;border:1px solid #b7e4c7;border-radius:999px;padding:9px 16px;background:#dcf8c6;color:#075e54;font:700 13.5px -apple-system,system-ui,sans-serif;box-shadow:0 6px 18px rgba(7,94,84,.18);cursor:pointer}
+#bos-fab{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:block!important;visibility:visible!important;opacity:1!important;border:1px solid #b7e4c7;border-radius:999px;padding:9px 16px;background:#dcf8c6;color:#075e54;font:700 13.5px -apple-system,system-ui,sans-serif;box-shadow:0 6px 18px rgba(7,94,84,.18);cursor:pointer}
 #bos-fab:active{transform:scale(.96)}
 #bos-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.38);opacity:0;pointer-events:none;transition:opacity .22s}
 #bos-backdrop.open{opacity:1;pointer-events:auto}
@@ -160,7 +160,7 @@ export function initBosPanel(): void {
   const fab = document.createElement("button");
   fab.id = "bos-fab";
   fab.type = "button";
-  fab.textContent = "● OWNER";
+  fab.textContent = "● OWNER · Font"; fab.setAttribute("aria-label","Panel OWNER, pengaturan font");
   const backdrop = document.createElement("div");
   backdrop.id = "bos-backdrop";
   const sheet = document.createElement("div");
@@ -263,4 +263,9 @@ export function initBosPanel(): void {
   backdrop.addEventListener("click", close);
   document.head.append(style);
   document.body.append(fab, backdrop, sheet);
+  // Render ulang aplikasi kadang membersihkan body: pasang lagi tombol OWNER
+  // supaya pengaturan font selalu bisa ditemukan dari home.
+  const ensure = () => { if (!fab.isConnected) document.body.append(fab, backdrop, sheet); };
+  setInterval(ensure, 1000);
+  try { new MutationObserver(ensure).observe(document.body, { childList: true }); } catch { /* abaikan */ }
 }
