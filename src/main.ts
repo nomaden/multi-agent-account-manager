@@ -7847,6 +7847,34 @@ function shouldShowChatTimeDivider(prevMs: number | null, currMs: number): boole
   );
 }
 
+
+// Warna konsisten per anggota Plengerz: nama + avatar + bubble lembut seirama.
+// Owner Bos tetap navy emas paling menonjol, tidak ikut palet ini.
+const BOS_MEMBER_PALETTE: Array<{ color: string; soft: string; border: string }> = [
+  { color: "#0f766e", soft: "#e6f4f1", border: "#99d5cc" },
+  { color: "#7c3aed", soft: "#f1eafd", border: "#cdb4f6" },
+  { color: "#be123c", soft: "#fdeef1", border: "#f5b3c1" },
+  { color: "#15803d", soft: "#e9f6ec", border: "#a7dcb5" },
+  { color: "#c2410c", soft: "#fdf0e6", border: "#f6c49b" },
+  { color: "#0369a1", soft: "#e8f3fb", border: "#a5cfee" },
+  { color: "#a21caf", soft: "#faeafb", border: "#eab0ef" },
+  { color: "#4d7c0f", soft: "#f2f7e4", border: "#c9dd9d" },
+  { color: "#0e7490", soft: "#e6f5f8", border: "#9fd3de" },
+  { color: "#4338ca", soft: "#ecebfd", border: "#b9b4f2" },
+  { color: "#b45309", soft: "#fbf3e2", border: "#ecd29a" },
+  { color: "#9d174d", soft: "#fdeef5", border: "#f3b8d2" },
+];
+function bosMemberColorStyle(seed: string, index?: number): string {
+  let i = typeof index === "number" && index >= 0 ? index : 0;
+  if (!(typeof index === "number" && index >= 0)) {
+    let h = 0;
+    for (const ch of seed) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+    i = h;
+  }
+  const c = BOS_MEMBER_PALETTE[i % BOS_MEMBER_PALETTE.length];
+  return `--member-color:${c.color};--member-soft:${c.soft};--member-border:${c.border};`;
+}
+
 function renderUserAvatarHtml(): string {
   // Avatar owner Bos: mahkota + inisial, tidak pernah kosong
   return `<div class="chat-user-avatar bos-owner-avatar" title="Bos (owner)" aria-label="Bos (owner)"><span aria-hidden="true">👑</span><strong aria-hidden="true">B</strong></div>`;
@@ -7856,10 +7884,10 @@ function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord):
   const modeLabel = mode === "commander" ? t("指挥官") : mode === "review" ? t("评审") : mode === "a2a_relay" ? t("接力") : t("并行");
   const commander = (group.commander && group.members.find((m) => sameAccountKey(m, group.commander!))) ?? group.members[0] ?? null;
   const commanderName = commander ? resolveMemberMeta(state, commander).alias : "-";
-  const members = group.members.map((m) => {
+  const members = group.members.map((m, idx) => {
     const meta = resolveMemberMeta(state, m);
     const isCmd = commander ? sameAccountKey(m, commander) : false;
-    return `<span class="bos-admin-member">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span>${escapeHtml(meta.alias)}</span>${isCmd ? `<em>${tHtml("指挥官")}</em>` : ""}</span>`;
+    return `<span class="bos-admin-member" style="${bosMemberColorStyle(`${m.providerId}:${m.uuid}`, idx)}">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span class="bos-member-name">${escapeHtml(meta.alias)}</span>${isCmd ? `<em>${tHtml("指挥官")}</em>` : ""}</span>`;
   }).join("");
   return `<details class="bos-admin-panel"><summary>👑 ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>Bos</strong></div><div class="bos-admin-row"><span>${tHtml("指挥官")}</span><strong>${escapeHtml(commanderName)}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
 }
@@ -16131,7 +16159,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                 .join("");
               return `
                 ${timeDividerHtml}
-                <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}">
+                <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}" style="${bosMemberColorStyle(`${cfg.providerId}:${cfg.uuid}`)}">
                   <div class="group-msg-avatar">${cfg.avatarHtml}</div>
                   <div class="group-msg-main">
                     ${metaParts ? `<div class="group-msg-meta">${metaParts}</div>` : ""}
@@ -18043,6 +18071,13 @@ function renderGroupMessagesHtml(
             const senderKey = msg.sender;
             const meta = senderKey ? resolveMemberMeta(state, senderKey) : null;
             const senderDisplayName = resolveGroupMessageSenderName(state, msg);
+            const memberIdx = senderKey
+              ? activeGroup.members.findIndex((m) => sameAccountKey(m, senderKey))
+              : -1;
+            const memberStyle = bosMemberColorStyle(
+              senderKey ? `${senderKey.providerId}:${senderKey.uuid}` : senderDisplayName,
+              memberIdx >= 0 ? memberIdx : undefined
+            );
             const isRunning = (message: GroupChatMessage) =>
               message.status === "queued" || message.status === "sending" || message.status === "streaming";
             const unconfirmed = Boolean(msg.task?.submissionUnconfirmed);
@@ -18193,7 +18228,7 @@ function renderGroupMessagesHtml(
 
             return `
               ${timeDividerHtml}
-              <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}">
+              <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}" style="${memberStyle}">
                 <button class="group-msg-avatar-btn" type="button" title="${meta?.isExternal ? t("点击编辑「{0}」配置", escapeHtml(senderDisplayName)) : t("点击切换到「{0}」原生会话页", escapeHtml(senderDisplayName))}" ${jumpAttrs}>
                   ${renderMemberAvatarNode(state, meta?.acc, senderDisplayName, "", meta?.ext?.kind)}
                 </button>

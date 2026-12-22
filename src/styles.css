@@ -17827,3 +17827,18 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
 .group-bubble.user .group-msg-quote-ref{background:rgba(255,255,255,.12);color:#fef9c3;border-left:3px solid #facc15}
 .group-bubble.user .group-msg-targets{color:#fde047}
 .group-bubble.user .bos-extra-btn,.group-bubble.user .bos-reaction-chip{background:rgba(255,255,255,.14);border-color:rgba(250,204,21,.55);color:#fef9c3}
+
+/* Plengerz: warna per anggota + bubble ala WhatsApp (owner kanan, bot kiri) */
+.group-msg.assistant .group-msg-name,.bos-member-name{color:var(--member-color,var(--text-main));font-weight:700}
+.group-bubble{border-radius:18px}
+.group-bubble.assistant{background:var(--member-soft,var(--list-bg));border:1px solid var(--member-border,var(--border));border-top-left-radius:4px}
+.group-bubble.assistant::before{content:"";position:absolute;top:-1px;left:-8px;width:12px;height:14px;background:var(--member-soft,var(--list-bg));border-left:1px solid var(--member-border,var(--border));clip-path:polygon(100% 0,0 0,100% 72%);pointer-events:none}
+.group-bubble.user{border-top-right-radius:4px}
+.group-bubble.user::after{content:"";position:absolute;top:-1.5px;right:-8px;width:12px;height:14px;background:#16295c;border-right:1.5px solid #facc15;clip-path:polygon(0 0,100% 0,0 72%);pointer-events:none}
+.group-msg.assistant .avatar{box-shadow:0 0 0 2px var(--member-color,transparent)}
+.group-msg.assistant .avatar:not(.has-photo):not(.ext-api):not(.ext-cli){background:var(--member-soft);color:var(--member-color)}
+.bos-admin-member{border-color:var(--member-border,var(--border));background:var(--member-soft,transparent)}
+.bos-admin-member .avatar{box-shadow:0 0 0 2px var(--member-color,transparent)}
+:root[data-theme="dark"] .group-bubble.assistant{background:color-mix(in srgb,var(--member-color,#334155) 20%,#171717)}
+:root[data-theme="dark"] .group-bubble.assistant::before{background:color-mix(in srgb,var(--member-color,#334155) 20%,#171717)}
+:root[data-theme="dark"] .bos-admin-member{background:color-mix(in srgb,var(--member-color,#334155) 18%,transparent)}
