@@ -7029,7 +7029,7 @@ function renderDesktopContactsTab(
     </div>
     <div class="wx-contacts-scroll-body">
       ${sectionsHtml}
-      ${"" /* AI lain disembunyikan: Muse saja */}
+      ${(void extSectionHtml, "") /* AI lain disembunyikan: Muse saja */}
       ${groupsSectionHtml}
     </div>
   `;
@@ -15260,7 +15260,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
       <div class="qq-group-list">
         ${groupsHtml}
         ${providerSectionsHtml}
-        ${"" /* AI lain disembunyikan: Muse saja */}
+        ${(void extSectionHtml, "") /* AI lain disembunyikan: Muse saja */}
       </div>
     </div>
   `;
