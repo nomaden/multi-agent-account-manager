@@ -51,10 +51,52 @@ const CSS = `
 #bos-sheet .foot{font-size:12.5px;color:var(--text-muted,#94a3b8);margin-top:14px}
 `;
 
+
+// --- Tema + ukuran font (tersimpan lokal) ---
+type BosTheme = "terang" | "gelap" | "navy";
+const THEME_KEY = "bos_theme";
+const FONT_KEY = "bos_font_scale";
+const THEMES: Array<[BosTheme, string]> = [["terang", "Terang Muse"], ["gelap", "Gelap"], ["navy", "Navy"]];
+function getTheme(): BosTheme { const v = localStorage.getItem(THEME_KEY); return v === "gelap" || v === "navy" ? v : "terang"; }
+function getFontScale(): number { const v = Number(localStorage.getItem(FONT_KEY)); return v >= 85 && v <= 130 ? v : 100; }
+function applyLook(): void {
+  document.documentElement.dataset.bosTheme = getTheme();
+  document.documentElement.style.setProperty("--bos-font-scale", String(getFontScale() / 100));
+}
+const LOOK_CSS = `
+:root{--bos-font-scale:1}
+:root[data-bos-theme="terang"]{--rail-bg:#eef2fb;--list-bg:#ffffff;--stage-bg:#f6f8fd;--surface:#ffffff;--bg:#f6f8fd;--bg-soft:#eef2fb;--card-bg:#ffffff;--panel-bg:#f6f8fd;--border:#e3e9f4;--border-strong:#ccd7ea;--text-main:#101828;--text:#101828;--text-sub:#5b6b82;--text-muted:#93a3ba;--primary:#0064e0;--primary-soft:rgba(0,100,224,.10);--card-active:#eaf2ff;--card-active-border:#bcd6ff}
+:root[data-bos-theme="gelap"]{--rail-bg:#171a21;--list-bg:#1e222b;--stage-bg:#14171d;--surface:#1e222b;--bg:#14171d;--bg-soft:#171a21;--card-bg:#232833;--panel-bg:#14171d;--border:#2e3542;--border-strong:#3d4657;--text-main:#f2f5fa;--text:#f2f5fa;--text-sub:#a9b4c6;--text-muted:#76839a;--primary:#4d9fff;--primary-soft:rgba(77,159,255,.16);--card-active:#26344a;--card-active-border:#3d5a86;--warn-bg:#3a2f14;--warn-border:#6b5518;--warn-text:#f5d67b}
+:root[data-bos-theme="navy"]{--rail-bg:#0b1730;--list-bg:#10203f;--stage-bg:#0a1428;--surface:#10203f;--bg:#0a1428;--bg-soft:#0b1730;--card-bg:#14294f;--panel-bg:#0a1428;--border:#1f3866;--border-strong:#2c4a80;--text-main:#eef4ff;--text:#eef4ff;--text-sub:#a9bede;--text-muted:#7189ad;--primary:#f5b921;--primary-soft:rgba(245,185,33,.16);--card-active:#1a3464;--card-active-border:#f5b921;--warn-bg:#3a2f14;--warn-border:#6b5518;--warn-text:#f5d67b}
+body{font-family:-apple-system,system-ui,"Segoe UI",sans-serif}
+.wx-chat-name,.wx-contact-name{font-size:calc(15px*var(--bos-font-scale))!important}
+.wx-chat-preview,.wx-contact-sub,.wx-group-title{font-size:calc(12.5px*var(--bos-font-scale))!important}
+.wx-mobile-title,.wx-header-title{font-size:calc(20px*var(--bos-font-scale))!important}
+.group-msg-content,.chat-msg-content,.wx-msg-text{font-size:calc(14.5px*var(--bos-font-scale))!important;line-height:1.55}
+button,input,textarea,select{font-size:calc(14px*var(--bos-font-scale))}
+.wx-chat-avatar,.wx-contact-avatar{width:48px!important;height:48px!important;border-radius:50%!important;overflow:hidden;flex:none;background:linear-gradient(135deg,#0064e0,#7c5cff);color:#fff;font-weight:800}
+.wx-avatar-img,.avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.avatar{border-radius:50%!important;overflow:hidden}
+.wx-contact-section,.wx-chat-row,.wx-contact-row{border-radius:18px}
+#bos-sheet{font-size:calc(14px*var(--bos-font-scale))}
+#bos-sheet .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#bos-sheet .theme{border:2px solid var(--border);border-radius:16px;padding:10px 6px;font-weight:700;cursor:pointer;text-align:center}
+#bos-sheet .theme.on{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+#bos-sheet .theme.terang{background:#fff;color:#101828}
+#bos-sheet .theme.gelap{background:#1e222b;color:#f2f5fa}
+#bos-sheet .theme.navy{background:#10203f;color:#f5b921}
+#bos-sheet .sliderow{display:flex;align-items:center;gap:12px}
+#bos-sheet .sliderow .small{font-size:12px;color:var(--text-muted)}
+#bos-sheet .sliderow .big{font-size:19px;color:var(--text-main);font-weight:800}
+#bos-sheet input[type=range]{flex:1;accent-color:var(--primary);height:32px}
+#bos-sheet .fontval{font-weight:800;min-width:46px;text-align:right}
+`;
+
 export function initBosPanel(): void {
+  applyLook();
   if (document.getElementById("bos-fab")) return;
   const style = document.createElement("style");
-  style.textContent = CSS;
+  style.textContent = CSS + LOOK_CSS;
   const fab = document.createElement("button");
   fab.id = "bos-fab";
   fab.type = "button";
@@ -74,6 +116,10 @@ export function initBosPanel(): void {
       <div class="head"><h3>👑 Panel Bos</h3><button class="x" data-close aria-label="Tutup">✕</button></div>
       <p>Bos owner. Tunjuk satu bot jadi <b>Commander</b> pengatur tugas; bot lain tetap kasih saran, sanggahan, dan ide lewat <b>Review</b>. Keputusan akhir di Bos.</p>
       <div class="warn"><span>⚠️</span><span>Approval pembayaran, password, hapus data, dan kirim ke orang lain tetap manual. Coba akun cadangan dulu.</span></div>
+      <h4>Tema</h4>
+      <div class="themes">${THEMES.map(([id, label]) => `<button class="theme ${id} ${getTheme() === id ? "on" : ""}" data-theme="${id}">${label}</button>`).join("")}</div>
+      <h4>Ukuran font</h4>
+      <div class="sliderow"><span class="small">A</span><input type="range" id="bos-font" min="85" max="130" step="5" value="${getFontScale()}" aria-label="Ukuran font"><span class="big">A</span><span class="fontval" id="bos-font-val">${getFontScale()}%</span></div>
       <h4>Template broadcast · tap untuk salin</h4>
       <div class="chips">${TEMPLATES.map(([n], i) => `<button class="chip" data-tpl="${i}">${n}</button>`).join("")}</div>
       <h4>Identitas bot</h4>
@@ -81,6 +127,15 @@ export function initBosPanel(): void {
       <div class="addrow"><input id="bos-name" placeholder="Nama bot" autocomplete="off"><button id="bos-add">Tambah</button></div>
       <p class="foot">Kuota dan approval cepat ada di Ringkasan + tab Broadcast bawaan. Template di atas tinggal tempel.</p>`;
     sheet.querySelector("[data-close]")?.addEventListener("click", close);
+    sheet.querySelectorAll<HTMLButtonElement>("[data-theme]").forEach((b) =>
+      b.addEventListener("click", () => { try { localStorage.setItem(THEME_KEY, b.dataset.theme || "terang"); } catch { /* abaikan */ } applyLook(); render(); }));
+    sheet.querySelector<HTMLInputElement>("#bos-font")?.addEventListener("input", (e) => {
+      const v = (e.target as HTMLInputElement).value;
+      try { localStorage.setItem(FONT_KEY, v); } catch { /* abaikan */ }
+      applyLook();
+      const val = sheet.querySelector("#bos-font-val"); if (val) val.textContent = `${v}%`;
+    });
+
     sheet.querySelectorAll<HTMLButtonElement>("[data-tpl]").forEach((b) =>
       b.addEventListener("click", async () => {
         const [name, text] = TEMPLATES[Number(b.dataset.tpl)];

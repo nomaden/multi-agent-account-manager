@@ -2173,14 +2173,7 @@ const ICON_HISTORY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none
 const ICON_BRAIN = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg>`;
 const ICON_NOTEBOOK_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="15" y2="7"/></svg>`;
 
-const CUSTOM_SITE_PRESETS: Array<{ name: string; shortName: string; entryUrl: string; allowedHosts: string }> = [
-  { name: "ChatGPT", shortName: "GPT", entryUrl: "https://chatgpt.com/", allowedHosts: "auth.openai.com, openai.com" },
-  { name: "Claude", shortName: "Claude", entryUrl: "https://claude.ai/", allowedHosts: "accounts.google.com" },
-  { name: "Gemini", shortName: "Gemini", entryUrl: "https://gemini.google.com/", allowedHosts: "accounts.google.com" },
-  { name: "DeepSeek", shortName: "DS", entryUrl: "https://chat.deepseek.com/", allowedHosts: "" },
-  { name: "Kimi", shortName: "Kimi", entryUrl: "https://kimi.moonshot.cn/", allowedHosts: "kimi.com" },
-  { name: "Grok", shortName: "Grok", entryUrl: "https://grok.com/", allowedHosts: "x.ai, accounts.x.ai" },
-];
+const CUSTOM_SITE_PRESETS: Array<{ name: string; shortName: string; entryUrl: string; allowedHosts: string }> = [];
 
 function customProviderBadgeColor(providerId: string): string {
   const palette = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2"];
@@ -6351,7 +6344,7 @@ function renderDesktopPaneToggleGroup(): string {
 
 function renderDesktopQuickMenu(state: ManagerSnapshot): string {
   if (!desktopQuickMenuOpen) return "";
-  const enabledProviders = state.providers.filter((p) => p.enabled);
+  const enabledProviders = state.providers.filter((p) => p.enabled && p.id === "muse");
   return `
     <div id="desktop-quick-backdrop" class="wx-plus-backdrop"></div>
     <div class="wx-plus-menu" role="menu">
@@ -6412,7 +6405,7 @@ function buildDefaultChatPlatformFilterPills(state: ManagerSnapshot): ChatFilter
     else byProvider.set(acc.providerId, [acc]);
   }
   for (const prov of state.providers) {
-    if (!prov.enabled) continue;
+    if (!prov.enabled || prov.id !== "muse") continue;
     const accs = byProvider.get(prov.id) ?? [];
     if (prov.isCustom && accs.length === 0) continue;
     pills.push({
@@ -6427,7 +6420,7 @@ function buildDefaultChatPlatformFilterPills(state: ManagerSnapshot): ChatFilter
     });
   }
   const exts = state.externalAgents ?? [];
-  if (exts.length > 0) {
+  if (false && exts.length > 0) {
     pills.push({
       id: "external",
       label: "API/CLI",
@@ -6593,7 +6586,7 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
   for (const acc of state.accounts) {
     if (effectiveFilter !== "all" && effectiveFilter !== acc.providerId) continue;
     const prov = providerMap.get(acc.providerId);
-    if (!prov || !prov.enabled) continue;
+    if (!prov || !prov.enabled || prov.id !== "muse") continue;
     const directChat = directChatMap.get(`${acc.providerId}:${acc.uuid}`);
     const lastDirect = directChat?.messages[directChat.messages.length - 1];
     const pageError = findAccountPageError(state, acc);
@@ -6798,7 +6791,7 @@ function renderDesktopContactsTab(
   query: string
 ): string {
   const q = query.trim().toLowerCase();
-  const enabledProviders = state.providers.filter((p) => p.enabled);
+  const enabledProviders = state.providers.filter((p) => p.enabled && p.id === "muse");
   const canReorder =
     modal.kind === "none" && state.conflicts.length === 0 && !busy;
 
@@ -7036,7 +7029,7 @@ function renderDesktopContactsTab(
     </div>
     <div class="wx-contacts-scroll-body">
       ${sectionsHtml}
-      ${extSectionHtml}
+      ${"" /* AI lain disembunyikan: Muse saja */}
       ${groupsSectionHtml}
     </div>
   `;
@@ -13903,7 +13896,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
   }
   if (modal.kind === "dashboard") {
     const dModal = modal;
-    const enabledProvs = state.providers.filter((p) => p.enabled);
+    const enabledProvs = state.providers.filter((p) => p.enabled && p.id === "muse");
     const enabledSet = new Set(enabledProvs.map((p) => p.id));
     const provMap = new Map(enabledProvs.map((p) => [p.id, p]));
     const allAccs = state.accounts.filter((a) => enabledSet.has(a.providerId));
@@ -14709,7 +14702,7 @@ function renderConflictsHtml(state: ManagerSnapshot): string {
 
 function renderMobileQuickMenu(state: ManagerSnapshot): string {
   if (!mobileQuickMenuOpen) return "";
-  const enabledProviders = state.providers.filter((p) => p.enabled);
+  const enabledProviders = state.providers.filter((p) => p.enabled && p.id === "muse");
   return `
     <div id="mobile-quick-backdrop" class="mobile-quick-backdrop"></div>
     <div class="mobile-quick-menu" role="menu">
@@ -14821,7 +14814,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
   for (const acc of state.accounts) {
     if (effectiveFilter !== "all" && effectiveFilter !== acc.providerId) continue;
     const prov = providerMap.get(acc.providerId);
-    if (!prov || !prov.enabled) continue;
+    if (!prov || !prov.enabled || prov.id !== "muse") continue;
     if (
       q &&
       !acc.alias.toLowerCase().includes(q) &&
@@ -15062,7 +15055,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
   const conflictsHtml = renderConflictsHtml(state);
   const query = mobileContactQuery.trim().toLowerCase();
   const forceExpand = query.length > 0;
-  const enabledProviders = state.providers.filter((p) => p.enabled);
+  const enabledProviders = state.providers.filter((p) => p.enabled && p.id === "muse");
 
   const filteredGroups = query
     ? state.groupChats.filter((g) => g.name.toLowerCase().includes(query))
@@ -15267,7 +15260,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
       <div class="qq-group-list">
         ${groupsHtml}
         ${providerSectionsHtml}
-        ${extSectionHtml}
+        ${"" /* AI lain disembunyikan: Muse saja */}
       </div>
     </div>
   `;
