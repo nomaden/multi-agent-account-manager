@@ -1,82 +1,13 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { deflateSync } from "node:zlib";
-const NAVY=[11,31,74,255], YELLOW=[255,201,40,255], WHITE=[255,255,255,255], CLEAR=[0,0,0,0];
-const inRR=(x,y,x0,y0,x1,y1,r)=>{const cx=Math.max(x0+r,Math.min(x,x1-r)),cy=Math.max(y0+r,Math.min(y,y1-r));return (x-cx)**2+(y-cy)**2<=r*r&&x>=x0&&x<=x1&&y>=y0&&y<=y1};
-const inC=(x,y,cx,cy,r)=>(x-cx)**2+(y-cy)**2<=r*r;
-const inPoly=(x,y,p)=>{let ins=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins};
-function pixel(x,y,mode){
-  // x,y in 512 design space
-  let c=CLEAR;
-  if(mode!=="fg"){
-    const bg = mode==="round" ? inC(x,y,256,256,256) : inRR(x,y,0,0,512,512,112);
-    if(bg)c=NAVY; else return CLEAR;
-  }
-  // chat bubble tail + body
-  if(inPoly(x,y,[[168,368],[168,448],[252,380]]))c=WHITE;
-  if(inRR(x,y,96,196,416,392,56))c=WHITE;
-  // crown overlapping top of bubble
-  const crown=[[140,222],[124,104],[206,168],[256,76],[306,168],[388,104],[372,222]];
-  if(inPoly(x,y,crown))c=YELLOW;
-  for(const[cx,cy]of[[124,96],[256,66],[388,96]]) if(inC(x,y,cx,cy,24))c=YELLOW;
-  if(inRR(x,y,140,210,372,238,14))c=YELLOW;
-  // dots
-  for(const cx of[176,256,336]) if(inC(x,y,cx,302,27))c=NAVY;
-  return c;
-}
-const crcTable=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-const crc32=b=>{let c=0xffffffff;for(const v of b)c=crcTable[(c^v)&255]^(c>>>8);return (c^0xffffffff)>>>0};
-function chunk(type,data){const len=Buffer.alloc(4);len.writeUInt32BE(data.length);const td=Buffer.concat([Buffer.from(type),data]);const crc=Buffer.alloc(4);crc.writeUInt32BE(crc32(td));return Buffer.concat([len,td,crc])}
-function iconPng(size,mode){
-  const SS=4, raw=Buffer.alloc(size*(1+size*4));
-  const scale=mode==="fg"?0.72:0.94, off=(512-512*scale)/2;
-  for(let j=0;j<size;j++){raw[j*(1+size*4)]=0;
-    for(let i=0;i<size;i++){let r=0,g=0,b=0,a=0;
-      for(let sy=0;sy<SS;sy++)for(let sx=0;sx<SS;sx++){
-        const dx=((i+(sx+0.5)/SS)/size*512-off)/scale, dy=((j+(sy+0.5)/SS)/size*512-off)/scale;
-        const c=(dx<0||dy<0||dx>512||dy>512)?CLEAR:pixel(dx,dy,mode);
-        r+=c[0]*c[3]/255;g+=c[1]*c[3]/255;b+=c[2]*c[3]/255;a+=c[3];
-      }
-      const n=SS*SS, A=a/n, o=j*(1+size*4)+1+i*4;
-      raw[o]=A?Math.round(r/n*255/A):0;raw[o+1]=A?Math.round(g/n*255/A):0;raw[o+2]=A?Math.round(b/n*255/A):0;raw[o+3]=Math.round(A);
-    }}
-  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
-  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",ihdr),chunk("IDAT",deflateSync(raw,{level:9})),chunk("IEND",Buffer.alloc(0))]);
-}
 
 const source = new URL("../src-tauri/icons/android/", import.meta.url);
 const destination = new URL("../src-tauri/gen/android/app/src/main/res/", import.meta.url);
-
-// Plengerz: nama launcher semua bahasa sama.
-const appLabel = "Plengerz";
+const configPath = new URL("../src-tauri/tauri.conf.json", import.meta.url);
+const { productName } = JSON.parse(readFileSync(configPath, "utf8"));
+const zhAppLabel = (productName || "叠号").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const enAppLabel = "Diehao";
 
 cpSync(source, destination, { recursive: true });
-
-// Icon Plengerz (mahkota kuning + balon chat putih di navy) digenerate
-// saat build untuk semua densitas Android, menimpa PNG lama dari upstream.
-const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
-for (const [density, size] of Object.entries(densities)) {
-  const dir = new URL(`mipmap-${density}/`, destination);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(new URL("ic_launcher.png", dir), iconPng(size, "full"));
-  writeFileSync(new URL("ic_launcher_round.png", dir), iconPng(size, "round"));
-  writeFileSync(new URL("ic_launcher_foreground.png", dir), iconPng(Math.round(size * 2.25), "fg"));
-}
-const anydpi = new URL("mipmap-anydpi-v26/", destination);
-mkdirSync(anydpi, { recursive: true });
-const adaptive = `<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-  <background android:drawable="@color/ic_launcher_background"/>
-</adaptive-icon>
-`;
-writeFileSync(new URL("ic_launcher.xml", anydpi), adaptive);
-writeFileSync(new URL("ic_launcher_round.xml", anydpi), adaptive);
-const valuesDir = new URL("values/", destination);
-mkdirSync(valuesDir, { recursive: true });
-writeFileSync(
-  new URL("ic_launcher_background.xml", valuesDir),
-  `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#0B1F4A</color>\n</resources>\n`,
-);
 
 const stringsPath = new URL("values/strings.xml", destination);
 const strings = readFileSync(stringsPath, "utf8");
@@ -86,11 +17,112 @@ const replaceLabels = (xml, label) =>
     (_match, openingTag, closingTag) => `${openingTag}"${label}"${closingTag}`,
   );
 
-const defaultStrings = replaceLabels(strings, appLabel);
+const defaultStrings = replaceLabels(strings, enAppLabel);
 if (defaultStrings !== strings) {
   writeFileSync(stringsPath, defaultStrings);
 }
 
 const zhDir = new URL("values-zh/", destination);
 mkdirSync(zhDir, { recursive: true });
-writeFileSync(new URL("strings.xml", zhDir), replaceLabels(strings, appLabel));
+const zhStringsPath = new URL("strings.xml", zhDir);
+writeFileSync(zhStringsPath, replaceLabels(strings, zhAppLabel));
+
+// --- Plengerz permanent signing key ---
+// GitHub Actions runners generate a fresh random debug keystore per run, so
+// every debug APK had a different signature and Android refused to install
+// it over the previous version ("package conflicts"). Pin one fixed key:
+// write the keystore into the generated Android project and point both the
+// debug and release build types at it. From the first APK signed with this
+// key onward, updates install over the old version with data intact.
+// NOTE: this is a personal debug key embedded in the repo; only install
+// Plengerz APKs built by Bos's own Actions runs.
+const plengerzKeystoreB64 = [
+  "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",
+  "ZpgzuQpOELQECHjjpDMYl/+QAgIIAA==",
+].join("");
+const plengerzGradlePath = new URL(
+  "../src-tauri/gen/android/app/build.gradle.kts",
+  import.meta.url,
+);
+const plengerzKeystorePath = new URL(
+  "../src-tauri/gen/android/app/plengerz-debug.p12",
+  import.meta.url,
+);
+writeFileSync(plengerzKeystorePath, Buffer.from(plengerzKeystoreB64, "base64"));
+let plengerzGradle = readFileSync(plengerzGradlePath, "utf8");
+if (!plengerzGradle.includes("plengerzSigning")) {
+  const signingBlock = [
+    "    // plengerzSigning: fixed key so updates install over old versions",
+    "    signingConfigs {",
+    '        create("plengerz") {',
+    '            storeFile = file("plengerz-debug.p12")',
+    '            storePassword = "plengerz-debug"',
+    '            keyAlias = "plengerz"',
+    '            keyPassword = "plengerz-debug"',
+    '            storeType = "PKCS12"',
+    "        }",
+    "    }",
+  ].join("\n");
+  plengerzGradle = plengerzGradle.replace(
+    /android\s*\{/,
+    (m) => `${m}\n${signingBlock}`,
+  );
+  for (const variant of ["debug", "release"]) {
+    const pattern = new RegExp(`getByName\\("${variant}"\\)\\s*\\{`);
+    if (pattern.test(plengerzGradle)) {
+      plengerzGradle = plengerzGradle.replace(
+        pattern,
+        (m) => `${m}\n            signingConfig = signingConfigs.getByName("plengerz")`,
+      );
+    }
+  }
+  if (!plengerzGradle.includes('signingConfigs.getByName("plengerz")')) {
+    throw new Error("Plengerz signing patch did not apply to build.gradle.kts");
+  }
+  writeFileSync(plengerzGradlePath, plengerzGradle);
+}
