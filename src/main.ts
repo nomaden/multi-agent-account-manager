@@ -3828,6 +3828,38 @@ function modalOverlayClass(): string {
 }
 const groupDrafts: Record<string, string> = {};
 const groupReplyToMsgId: Record<string, string | null> = {};
+// Plengerz: reaksi emoji + pin pesan grup (tersimpan lokal di HP Bos)
+const BOS_REACTIONS_KEY = "plengerz.reactions.v1";
+const BOS_PINNED_MSGS_KEY = "plengerz.pinnedMsgs.v1";
+const BOS_REACTION_EMOJIS = ["👍", "❤️", "😂", "🔥", "👏", "🙏"];
+let bosOpenReactionMsgId: string | null = null;
+function bosLoadRecord<T>(key: string): Record<string, T> {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, T>) : {};
+  } catch { return {}; }
+}
+const bosReactions: Record<string, string[]> = bosLoadRecord<string[]>(BOS_REACTIONS_KEY);
+const bosPinnedMsgs: Record<string, string[]> = bosLoadRecord<string[]>(BOS_PINNED_MSGS_KEY);
+function bosSaveRecord(key: string, value: Record<string, string[]>): void {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* abaikan */ }
+}
+function bosMsgExtrasHtml(groupId: string, msgId: string): string {
+  const mine = bosReactions[msgId] ?? [];
+  const pinned = (bosPinnedMsgs[groupId] ?? []).includes(msgId);
+  const chips = mine.map((e) => `<button class="bos-reaction-chip active" data-bos-react-msg-id="${escapeHtml(msgId)}" data-bos-react-emoji="${e}" type="button" title="${tHtml("添加反应")}">${e} 1</button>`).join("");
+  const picker = bosOpenReactionMsgId === msgId
+    ? `<span class="bos-reaction-picker">${BOS_REACTION_EMOJIS.map((e) => `<button class="bos-reaction-pick ${mine.includes(e) ? "active" : ""}" data-bos-react-msg-id="${escapeHtml(msgId)}" data-bos-react-emoji="${e}" type="button" aria-label="${tHtml("添加反应")} ${e}">${e}</button>`).join("")}</span>`
+    : "";
+  return `<div class="bos-msg-extras">${chips}${picker}<button class="bos-extra-btn" data-bos-react-open="${escapeHtml(msgId)}" type="button" title="${tHtml("添加反应")}" aria-label="${tHtml("添加反应")}">😊</button><button class="bos-extra-btn" data-quote-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}">↩</button><button class="bos-extra-btn ${pinned ? "active" : ""}" data-bos-pin-msg-id="${escapeHtml(msgId)}" type="button" title="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}" aria-label="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}">📌</button></div>`;
+}
+function bosPinnedBarHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
+  const ids = bosPinnedMsgs[group.id] ?? [];
+  const msgs = ids.map((id) => group.messages.find((m) => m.id === id)).filter((m): m is GroupChatMessage => Boolean(m?.content.trim()));
+  if (!msgs.length) return "";
+  return `<div class="bos-pinned-bar"><span class="bos-pinned-label">📌 ${tHtml("已置顶消息")} (${msgs.length})</span>${msgs.map((m) => `<span class="bos-pinned-item"><button class="bos-pinned-jump" data-bos-jump-msg-id="${escapeHtml(m.id)}" type="button" title="${tHtml("跳转到消息")}"><strong>${escapeHtml(m.role === "user" ? t("我") : resolveGroupMessageSenderName(state, m))}:</strong> ${escapeHtml(m.content.replace(/\s+/g, " ").trim().slice(0, 80))}</button><button class="bos-pinned-unpin" data-bos-pin-msg-id="${escapeHtml(m.id)}" type="button" title="${tHtml("取消置顶消息")}" aria-label="${tHtml("取消置顶消息")}">×</button></span>`).join("")}</div>`;
+}
 const groupAttachedFiles: Record<string, DirectDraftAttachment[]> = {};
 const groupTargets: Record<string, AccountKey[]> = {};
 const groupAutoChannels: Record<string, string[]> = {};
@@ -7816,7 +7848,20 @@ function shouldShowChatTimeDivider(prevMs: number | null, currMs: number): boole
 }
 
 function renderUserAvatarHtml(): string {
-  return `<div class="chat-user-avatar" aria-hidden="true">${ICON_ME}</div>`;
+  // Avatar owner Bos: mahkota + inisial, tidak pernah kosong
+  return `<div class="chat-user-avatar bos-owner-avatar" title="Bos (owner)" aria-label="Bos (owner)"><span aria-hidden="true">👑</span><strong aria-hidden="true">B</strong></div>`;
+}
+function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
+  const mode = group.workflowMode ?? "parallel";
+  const modeLabel = mode === "commander" ? t("指挥官") : mode === "review" ? t("评审") : mode === "a2a_relay" ? t("接力") : t("并行");
+  const commander = (group.commander && group.members.find((m) => sameAccountKey(m, group.commander!))) ?? group.members[0] ?? null;
+  const commanderName = commander ? resolveMemberMeta(state, commander).alias : "-";
+  const members = group.members.map((m) => {
+    const meta = resolveMemberMeta(state, m);
+    const isCmd = commander ? sameAccountKey(m, commander) : false;
+    return `<span class="bos-admin-member">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span>${escapeHtml(meta.alias)}</span>${isCmd ? `<em>${tHtml("指挥官")}</em>` : ""}</span>`;
+  }).join("");
+  return `<details class="bos-admin-panel"><summary>👑 ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>Bos</strong></div><div class="bos-admin-row"><span>${tHtml("指挥官")}</span><strong>${escapeHtml(commanderName)}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
 }
 
 function groupHasNeedsAuth(group: GroupChatRecord): boolean {
@@ -17980,6 +18025,7 @@ function renderGroupMessagesHtml(
                       ${quotedRefHtml}
                       ${userTextHtml}
                       ${userMediaHtml}
+                      ${bosMsgExtrasHtml(activeGroup.id, msg.id)}
                       <div class="group-save-ctx-wrap">
                         <button class="group-pin-icon-btn" data-resend-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("重发消息")}" aria-label="${tHtml("重发消息")}" type="button" ${groupSending ? "disabled" : ""}>${ICON_REFRESH}</button>
                         ${quoteUserBtnHtml}
@@ -18169,6 +18215,7 @@ function renderGroupMessagesHtml(
                       ${canContinueCommander ? `<button class="mini-btn primary-text" data-retry-msg-id="${escapeHtml(msg.id)}" data-continue-commander type="button">${tHtml("继续指挥")}</button>` : ""}
                       ${canSummarizeAgain ? `<button class="mini-btn" data-retry-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("重新汇总")}</button>` : ""}
                     </div>` : ""}
+                    ${msg.content.trim() ? bosMsgExtrasHtml(activeGroup.id, msg.id) : ""}
                     ${pinHoverAction}
                   </div>
                 </div>
@@ -18536,6 +18583,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             </div>`
           : ""
       }
+      ${bosGroupAdminPanelHtml(state, activeGroup)}
+      ${bosPinnedBarHtml(state, activeGroup)}
       <div class="group-messages" data-chat-scroll-key="group:${escapeHtml(activeGroup.id)}">${msgsHtml}</div>
       <div class="group-composer ${!isMobile ? "wx-group-composer" : ""}">
         <div id="group-live-status-slot">${renderGroupLiveStatusSlotHtml(state, activeGroup)}</div>
@@ -19520,6 +19569,48 @@ function bindGroupMessageRegionEvents(
       if (input) {
         input.focus();
       }
+    });
+  });
+
+
+  scopeRoot.querySelectorAll<HTMLButtonElement>("[data-bos-react-open]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mid = btn.dataset.bosReactOpen ?? "";
+      bosOpenReactionMsgId = bosOpenReactionMsgId === mid ? null : mid;
+      rerenderPreservingScroll();
+    });
+  });
+  scopeRoot.querySelectorAll<HTMLButtonElement>("[data-bos-react-msg-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mid = btn.dataset.bosReactMsgId ?? "";
+      const emoji = btn.dataset.bosReactEmoji ?? "";
+      if (!mid || !emoji) return;
+      const mine = bosReactions[mid] ?? [];
+      bosReactions[mid] = mine.includes(emoji) ? mine.filter((e) => e !== emoji) : [...mine, emoji];
+      if (!bosReactions[mid].length) delete bosReactions[mid];
+      bosSaveRecord(BOS_REACTIONS_KEY, bosReactions);
+      rerenderPreservingScroll();
+    });
+  });
+  scopeRoot.querySelectorAll<HTMLButtonElement>("[data-bos-pin-msg-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const gid = resolveEffectiveActiveGroup(state)?.id;
+      const mid = btn.dataset.bosPinMsgId ?? "";
+      if (!gid || !mid) return;
+      const list = bosPinnedMsgs[gid] ?? [];
+      bosPinnedMsgs[gid] = list.includes(mid) ? list.filter((id) => id !== mid) : [...list, mid];
+      if (!bosPinnedMsgs[gid].length) delete bosPinnedMsgs[gid];
+      bosSaveRecord(BOS_PINNED_MSGS_KEY, bosPinnedMsgs);
+      rerenderPreservingScroll();
+    });
+  });
+  scopeRoot.querySelectorAll<HTMLButtonElement>("[data-bos-jump-msg-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const el = document.querySelector<HTMLElement>(`.group-msg[data-msg-id="${CSS.escape(btn.dataset.bosJumpMsgId ?? "")}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("bos-msg-flash");
+      window.setTimeout(() => el.classList.remove("bos-msg-flash"), 1600);
     });
   });
 

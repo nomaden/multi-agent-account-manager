@@ -1,6 +1,16 @@
 // Bahasa Indonesia total. Kunci adalah string sumber Mandarin upstream;
 // semua kunci kamus Inggris sudah diterjemahkan, tanpa fallback Inggris.
 export const indonesian = {
+  "群管理": "Admin grup",
+  "群主": "Owner",
+  "协作模式": "Mode kerja",
+  "成员": "Anggota",
+  "轮": "ronde",
+  "添加反应": "Tambah reaksi",
+  "置顶消息": "Pin pesan",
+  "取消置顶消息": "Lepas pin",
+  "已置顶消息": "Pesan terpin",
+  "跳转到消息": "Lompat ke pesan",
   "界面语言": "Bahasa antarmuka",
   "跟随系统": "Ikuti sistem",
   "我": "Saya",
@@ -121,7 +131,6 @@ export const indonesian = {
   "最近": "Terbaru",
   "固定": "Tetap",
   "联系人": "Akun",
-  "成员": "Anggota",
   "{0}人": "Anggota: {0}",
   "我的群聊": "Chat grup saya",
   "搜索账号或群聊": "Cari akun atau grup",

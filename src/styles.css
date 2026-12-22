@@ -17792,3 +17792,30 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
   padding: 0 16px;
   border-radius: 24px;
 }
+
+/* Plengerz: reaksi, pin pesan, cari pesan grup */
+.bos-msg-extras{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+.group-bubble.user .bos-msg-extras{justify-content:flex-end}
+.bos-extra-btn,.bos-reaction-chip,.bos-reaction-pick{border:1px solid var(--border);background:var(--list-bg);color:var(--text-sub);border-radius:999px;min-width:30px;height:26px;padding:0 7px;font-size:13px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bos-extra-btn.active,.bos-reaction-chip.active,.bos-reaction-pick.active{background:var(--primary-soft);border-color:rgba(0,100,224,.4)}
+.bos-reaction-picker{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:999px;background:var(--list-bg);box-shadow:0 4px 14px rgba(15,23,42,.14)}
+.bos-pinned-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 12px;border-bottom:1px solid var(--border);background:var(--primary-soft);font-size:12.5px}
+.bos-pinned-label{font-weight:700;white-space:nowrap}
+.bos-pinned-item{display:inline-flex;align-items:center;max-width:100%;border:1px solid var(--border);border-radius:999px;background:var(--list-bg);overflow:hidden}
+.bos-pinned-jump{border:0;background:transparent;color:inherit;padding:4px 4px 4px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+.bos-pinned-unpin{border:0;background:transparent;color:var(--text-sub);padding:4px 9px 4px 2px;cursor:pointer;font-size:14px}
+.bos-msg-flash .group-bubble{outline:2px solid rgba(0,100,224,.65);outline-offset:2px;transition:outline-color .3s}
+.chat-search-bar{position:sticky;top:0;z-index:6}
+@media (hover:none){.group-save-ctx-wrap{display:none}}
+.bos-owner-avatar{position:relative;background:linear-gradient(135deg,#0b1e3a,#1d4ed8)!important;color:#facc15!important;font-size:13px;overflow:hidden}
+.bos-owner-avatar span{position:absolute;top:-3px;right:1px;font-size:11px}
+.bos-owner-avatar strong{font-size:15px;line-height:1}
+.bos-admin-panel{border-bottom:1px solid var(--border);background:var(--list-bg);font-size:13px}
+.bos-admin-panel summary{padding:8px 12px;cursor:pointer;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bos-admin-body{padding:4px 12px 10px;display:grid;gap:7px}
+.bos-admin-row{display:flex;align-items:center;gap:8px}
+.bos-admin-row>span:first-child{color:var(--text-sub);min-width:92px}
+.bos-admin-members{align-items:flex-start}
+.bos-admin-members>div{display:flex;flex-wrap:wrap;gap:6px}
+.bos-admin-member{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:999px;padding:3px 9px 3px 3px}
+.bos-admin-member em{font-style:normal;color:var(--primary);font-weight:700;font-size:11px}
