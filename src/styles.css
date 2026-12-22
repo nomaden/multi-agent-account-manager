@@ -17892,3 +17892,17 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
 :root[data-theme="dark"] .group-bubble.user .group-msg-text,:root[data-theme="dark"] .group-bubble.user .group-msg-text *{color:#e9edef!important}
 :root[data-theme="dark"] .group-bubble.user::after{background:color-mix(in srgb,var(--bos-owner-bubble,#d9fdd3) 26%,#1f2c34);border-right-color:rgba(37,211,102,.35)}
 :root[data-theme="dark"] .group-bubble.user .bos-bubble-time{color:#8696a0}
+
+/* Plengerz: swipe reply ala WhatsApp + menu konteks tekan lama.
+   Smiley reaksi & pin hanya di menu ini, tidak ditampilkan di chat. */
+[data-bos-swipe-reply]{touch-action:pan-y;transition:transform .18s ease;-webkit-touch-callout:none}
+[data-bos-swipe-reply] pre,[data-bos-swipe-reply] code{-webkit-touch-callout:default}
+[data-bos-swipe-reply].bos-swipe-armed{box-shadow:0 0 0 2px rgba(37,211,102,.65),0 1px 1px rgba(11,20,26,.16)}
+.bos-ctx-menu{position:fixed;z-index:9999;min-width:190px;max-width:78vw;padding:6px;border-radius:14px;background:var(--list-bg,#fff);border:1px solid var(--border,#e6e2da);box-shadow:0 10px 32px rgba(11,20,26,.22);color:var(--text-main,#111b21)}
+.bos-ctx-emojis{display:flex;gap:2px;padding:2px 2px 7px;border-bottom:1px solid var(--border,#eee);margin-bottom:5px}
+.bos-ctx-emoji{border:0;background:transparent;font-size:21px;line-height:1;padding:6px;border-radius:999px;cursor:pointer}
+.bos-ctx-emoji.active{background:rgba(37,211,102,.16)}
+.bos-ctx-emoji:active{background:rgba(134,150,160,.18)}
+.bos-ctx-item{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font-size:14px;padding:10px 10px;border-radius:9px;cursor:pointer}
+.bos-ctx-item:active{background:rgba(134,150,160,.16)}
+:root[data-theme="dark"] .bos-ctx-menu{background:#233138;border-color:rgba(134,150,160,.3);color:#e9edef}

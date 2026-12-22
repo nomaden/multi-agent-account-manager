@@ -3861,6 +3861,7 @@ function modalOverlayClass(): string {
 }
 const groupDrafts: Record<string, string> = {};
 const groupReplyToMsgId: Record<string, string | null> = {};
+const directReplyToMsgId: Record<string, string | null> = {};
 // Plengerz: reaksi emoji + pin pesan grup (tersimpan lokal di HP Bos)
 const BOS_REACTIONS_KEY = "plengerz.reactions.v1";
 const BOS_PINNED_MSGS_KEY = "plengerz.pinnedMsgs.v1";
@@ -3879,14 +3880,171 @@ function bosSaveRecord(key: string, value: Record<string, string[]>): void {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* abaikan */ }
 }
 function bosMsgExtrasHtml(groupId: string, msgId: string): string {
+  void groupId;
   const mine = bosReactions[msgId] ?? [];
-  const pinned = (bosPinnedMsgs[groupId] ?? []).includes(msgId);
   const chips = mine.map((e) => `<button class="bos-reaction-chip active" data-bos-react-msg-id="${escapeHtml(msgId)}" data-bos-react-emoji="${e}" type="button" title="${tHtml("添加反应")}">${e} 1</button>`).join("");
-  const picker = bosOpenReactionMsgId === msgId
-    ? `<span class="bos-reaction-picker">${BOS_REACTION_EMOJIS.map((e) => `<button class="bos-reaction-pick ${mine.includes(e) ? "active" : ""}" data-bos-react-msg-id="${escapeHtml(msgId)}" data-bos-react-emoji="${e}" type="button" aria-label="${tHtml("添加反应")} ${e}">${e}</button>`).join("")}</span>`
-    : "";
   const soft = (paths: string) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-  return `<div class="bos-msg-extras">${chips}${picker}<button class="bos-extra-btn" data-bos-react-open="${escapeHtml(msgId)}" type="button" title="${tHtml("添加反应")}" aria-label="${tHtml("添加反应")}">${soft('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.8 1.2 2 1.9 3.5 1.9s2.7-.7 3.5-1.9"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/>')}</button><button class="bos-extra-btn" data-quote-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}">${soft('<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>')}</button><button class="bos-extra-btn" data-copy-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}">${soft('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>')}</button><button class="bos-extra-btn ${pinned ? "active" : ""}" data-bos-pin-msg-id="${escapeHtml(msgId)}" type="button" title="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}" aria-label="${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}">${soft('<path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/>')}</button></div>`;
+  // Smiley reaksi + pin TIDAK ditampilkan; keduanya hanya di menu tekan lama bubble.
+  return `<div class="bos-msg-extras">${chips}<button class="bos-extra-btn" data-quote-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}">${soft('<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>')}</button><button class="bos-extra-btn" data-copy-group-msg-id="${escapeHtml(msgId)}" type="button" title="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}">${soft('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>')}</button></div>`;
+}
+// Plengerz: swipe bubble ala WhatsApp buat reply + tekan lama buat menu konteks
+// (reaksi smiley + pin hanya muncul di menu ini, tidak ditampilkan di chat).
+function bosSwipeAttr(kind: "group" | "direct", msgId: string, hasContent: boolean, groupId = ""): string {
+  if (!hasContent) return "";
+  return `data-bos-swipe-reply="${kind}" data-bos-msg-id="${escapeHtml(msgId)}"${groupId ? ` data-bos-group-id="${escapeHtml(groupId)}"` : ""}`;
+}
+function bosCloseCtxMenu(): void {
+  document.querySelector(".bos-ctx-menu")?.remove();
+}
+function bosOpenCtxMenu(bubble: HTMLElement): void {
+  bosCloseCtxMenu();
+  const kind = bubble.dataset.bosSwipeReply ?? "";
+  const msgId = bubble.dataset.bosMsgId ?? "";
+  const groupId = bubble.dataset.bosGroupId ?? "";
+  if (!msgId) return;
+  const mine = bosReactions[msgId] ?? [];
+  const pinned = groupId ? (bosPinnedMsgs[groupId] ?? []).includes(msgId) : false;
+  const menu = document.createElement("div");
+  menu.className = "bos-ctx-menu";
+  menu.setAttribute("role", "menu");
+  menu.innerHTML = `
+    ${kind === "group" ? `<div class="bos-ctx-emojis">${BOS_REACTION_EMOJIS.map((e) => `<button class="bos-ctx-emoji ${mine.includes(e) ? "active" : ""}" data-bos-ctx-emoji="${e}" type="button" aria-label="${tHtml("添加反应")} ${e}">${e}</button>`).join("")}</div>` : ""}
+    <button class="bos-ctx-item" data-bos-ctx-action="reply" type="button">${tHtml("引用回复")}</button>
+    <button class="bos-ctx-item" data-bos-ctx-action="copy" type="button">${tHtml("复制消息")}</button>
+    ${kind === "group" ? `<button class="bos-ctx-item" data-bos-ctx-action="pin" type="button">${pinned ? tHtml("取消置顶消息") : tHtml("置顶消息")}</button>` : ""}
+  `;
+  document.body.appendChild(menu);
+  const r = bubble.getBoundingClientRect();
+  const mw = menu.offsetWidth;
+  const mh = menu.offsetHeight;
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8));
+  const top = r.top - mh - 8 >= 8 ? r.top - mh - 8 : Math.min(r.bottom + 8, window.innerHeight - mh - 8);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${Math.max(8, top)}px`;
+  const clickQuoteOrCopy = (action: string) => {
+    const sel = kind === "group"
+      ? (action === "reply" ? `[data-quote-group-msg-id="${CSS.escape(msgId)}"]` : `[data-copy-group-msg-id="${CSS.escape(msgId)}"]`)
+      : (action === "reply" ? `[data-quote-direct-msg-id="${CSS.escape(msgId)}"]` : `[data-copy-direct-msg-id="${CSS.escape(msgId)}"]`);
+    document.querySelector<HTMLButtonElement>(sel)?.click();
+  };
+  menu.querySelectorAll<HTMLButtonElement>("[data-bos-ctx-emoji]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const emoji = btn.dataset.bosCtxEmoji ?? "";
+      if (!emoji) return;
+      const cur = bosReactions[msgId] ?? [];
+      bosReactions[msgId] = cur.includes(emoji) ? cur.filter((e) => e !== emoji) : [...cur, emoji];
+      if (!bosReactions[msgId].length) delete bosReactions[msgId];
+      bosSaveRecord(BOS_REACTIONS_KEY, bosReactions);
+      bosCloseCtxMenu();
+      rerenderPreservingScroll();
+    });
+  });
+  menu.querySelectorAll<HTMLButtonElement>("[data-bos-ctx-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const action = btn.dataset.bosCtxAction ?? "";
+      bosCloseCtxMenu();
+      if (action === "pin" && groupId) {
+        const list = bosPinnedMsgs[groupId] ?? [];
+        bosPinnedMsgs[groupId] = list.includes(msgId) ? list.filter((id) => id !== msgId) : [...list, msgId];
+        if (!bosPinnedMsgs[groupId].length) delete bosPinnedMsgs[groupId];
+        bosSaveRecord(BOS_PINNED_MSGS_KEY, bosPinnedMsgs);
+        rerenderPreservingScroll();
+        return;
+      }
+      clickQuoteOrCopy(action);
+    });
+  });
+  window.setTimeout(() => {
+    const close = (ev: Event) => {
+      if (ev.type === "keydown" && (ev as KeyboardEvent).key !== "Escape") return;
+      if (ev.type === "pointerdown" && menu.contains(ev.target as Node)) return;
+      bosCloseCtxMenu();
+      document.removeEventListener("pointerdown", close, true);
+      document.removeEventListener("keydown", close, true);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+    document.addEventListener("pointerdown", close, true);
+    document.addEventListener("keydown", close, true);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+  }, 0);
+}
+function bosBindBubbleGestures(scopeRoot: ParentNode): void {
+  scopeRoot.querySelectorAll<HTMLElement>("[data-bos-swipe-reply]").forEach((bubble) => {
+    if (bubble.dataset.bosGestureBound) return;
+    bubble.dataset.bosGestureBound = "1";
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let swiping = false;
+    let longTimer = 0;
+    let longFired = false;
+    const reset = () => {
+      window.clearTimeout(longTimer);
+      bubble.style.transform = "";
+      bubble.classList.remove("bos-swipe-armed");
+      swiping = false;
+      dx = 0;
+    };
+    bubble.addEventListener("contextmenu", (ev) => {
+      ev.preventDefault();
+      bosOpenCtxMenu(bubble);
+    });
+    bubble.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      const target = ev.target as HTMLElement;
+      if (target.closest("button, a, input, textarea, select, video, audio, label, [contenteditable], pre, code")) return;
+      if (window.getSelection()?.toString()) return;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      dx = 0;
+      swiping = false;
+      longFired = false;
+      window.clearTimeout(longTimer);
+      longTimer = window.setTimeout(() => {
+        if (swiping) return;
+        longFired = true;
+        try { navigator.vibrate?.(12); } catch { /* abaikan */ }
+        bosOpenCtxMenu(bubble);
+      }, 480);
+    });
+    bubble.addEventListener("pointermove", (ev) => {
+      if (!startX && !startY) return;
+      const moveX = ev.clientX - startX;
+      const moveY = ev.clientY - startY;
+      if (Math.abs(moveX) > 10 || Math.abs(moveY) > 10) window.clearTimeout(longTimer);
+      if (!swiping && moveX > 12 && moveX > Math.abs(moveY) * 1.2) swiping = true;
+      if (!swiping) return;
+      dx = Math.max(0, moveX);
+      bubble.style.transform = `translateX(${Math.min(dx * 0.55, 64)}px)`;
+      bubble.classList.toggle("bos-swipe-armed", dx >= 56);
+    });
+    const finish = () => {
+      const armed = swiping && dx >= 56;
+      const kind = bubble.dataset.bosSwipeReply ?? "";
+      const msgId = bubble.dataset.bosMsgId ?? "";
+      reset();
+      startX = 0;
+      startY = 0;
+      if (armed && msgId) {
+        try { navigator.vibrate?.(10); } catch { /* abaikan */ }
+        const sel = kind === "group"
+          ? `[data-quote-group-msg-id="${CSS.escape(msgId)}"]`
+          : `[data-quote-direct-msg-id="${CSS.escape(msgId)}"]`;
+        document.querySelector<HTMLButtonElement>(sel)?.click();
+      }
+    };
+    bubble.addEventListener("pointerup", finish);
+    bubble.addEventListener("pointercancel", () => { reset(); startX = 0; startY = 0; });
+    bubble.addEventListener("click", (ev) => {
+      if (longFired) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        longFired = false;
+      }
+    }, true);
+  });
 }
 function bosPinnedBarHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
   const ids = bosPinnedMsgs[group.id] ?? [];
@@ -16126,12 +16284,12 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                   ${timeDividerHtml}
                   <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
                     <div class="group-msg-user-col">
-                      <div class="group-bubble user">
+                      <div class="group-bubble user" ${bosSwipeAttr("direct", msg.id, Boolean(msg.content.trim()))}>
                         ${userMediaHtml}
                         ${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, [])}</div>` : ""}
                         ${bosBubbleTimeHtml(msg.createdAtMs)}
                       </div>
-                      ${msg.content.trim() || userMedia.length > 0 ? `<div class="chat-msg-actions user">${msg.content.trim() ? `<button class="mini-link-btn" data-copy-direct-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("复制")}</button><button class="mini-link-btn" data-save-note-direct-id="${escapeHtml(msg.id)}" type="button">${tHtml("存笔记")}</button>` : ""}<button class="mini-link-btn" data-resend-direct-msg-id="${escapeHtml(msg.id)}" type="button" ${cueDirectSending ? "disabled" : ""}>${tHtml("重发")}</button></div>` : ""}
+                      ${msg.content.trim() || userMedia.length > 0 ? `<div class="chat-msg-actions user">${msg.content.trim() ? `<button class="bos-extra-btn" data-quote-direct-msg-id="${escapeHtml(msg.id)}" type="button" title="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg></button><button class="mini-link-btn" data-copy-direct-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("复制")}</button><button class="mini-link-btn" data-save-note-direct-id="${escapeHtml(msg.id)}" type="button">${tHtml("存笔记")}</button>` : ""}<button class="mini-link-btn" data-resend-direct-msg-id="${escapeHtml(msg.id)}" type="button" ${cueDirectSending ? "disabled" : ""}>${tHtml("重发")}</button></div>` : ""}
                     </div>
                     ${renderUserAvatarHtml()}
                   </div>
@@ -16203,7 +16361,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                 ? `<button class="mini-link-btn" data-direct-cancel-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("停止")}</button>`
                 : "";
               const copyBtnHtml = !isInFlight && msg.content.trim()
-                ? `<button class="mini-link-btn" data-copy-direct-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("复制")}</button><button class="mini-link-btn" data-save-note-direct-id="${escapeHtml(msg.id)}" type="button">${tHtml("存笔记")}</button>`
+                ? `<button class="bos-extra-btn" data-quote-direct-msg-id="${escapeHtml(msg.id)}" type="button" title="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg></button><button class="mini-link-btn" data-copy-direct-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("复制")}</button><button class="mini-link-btn" data-save-note-direct-id="${escapeHtml(msg.id)}" type="button">${tHtml("存笔记")}</button>`
                 : "";
               const metaParts = [
                 !isMobile ? `<span class="group-msg-name">${escapeHtml(cfg.displayName)}</span>` : "",
@@ -16218,7 +16376,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                   <div class="group-msg-avatar">${cfg.avatarHtml}</div>
                   <div class="group-msg-main">
                     ${metaParts ? `<div class="group-msg-meta">${metaParts}</div>` : ""}
-                    <div class="group-bubble assistant ${msg.status === "needs_auth" || msg.status === "waiting_approval" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}">
+                    <div class="group-bubble assistant ${msg.status === "needs_auth" || msg.status === "waiting_approval" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}" ${bosSwipeAttr("direct", msg.id, Boolean(displayDirectContent.trim()))}>
                       ${bodyContent}
                       ${approvalHtml}
                       ${noteActionsHtml}
@@ -16239,6 +16397,16 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
     ? "modal-card cue-stage-modal cue-direct-modal"
     : "group-chat-stage cue-direct-stage";
   const attachTrayHtml = renderComposerAttachTray(attached, "data-remove-attach-idx");
+  const activeDirectQuoteId = directReplyToMsgId[draftKey] ?? null;
+  const activeDirectQuoteMsg = activeDirectQuoteId
+    ? allMessages.find((m) => m.id === activeDirectQuoteId && Boolean(m.content.trim()))
+    : undefined;
+  if (activeDirectQuoteId && !activeDirectQuoteMsg) {
+    directReplyToMsgId[draftKey] = null;
+  }
+  const directQuoteBarHtml = activeDirectQuoteMsg
+    ? `<div class="group-quote-bar"><span class="group-quote-bar-text">${tHtml("引用")} <strong>${escapeHtml(activeDirectQuoteMsg.role === "user" ? bosOwnerName() : cfg.displayName)}</strong>：${escapeHtml(activeDirectQuoteMsg.content.replace(/\s+/g, " ").trim().slice(0, 120))}</span><button id="direct-quote-clear-btn" class="group-quote-clear" type="button" title="${tHtml("取消引用")}" aria-label="${tHtml("取消引用")}">×</button></div>`
+    : "";
   const attachTitle = isMobile
     ? t("附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）")
     : t("附加图片或文件（≤ 50MB 直接上传，> 50MB 自动按本地路径引用；最多 6 个）");
@@ -16349,6 +16517,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
         <div id="direct-slash-menu" class="group-mention-menu slash-menu" hidden></div>
         <div class="group-input-row">
           <div class="composer-input-box">
+            ${directQuoteBarHtml}
             ${attachTrayHtml}
             <div class="composer-field-row">
               <textarea
@@ -18105,7 +18274,7 @@ function renderGroupMessagesHtml(
                 ${timeDividerHtml}
                 <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
                   <div class="group-msg-user-col">
-                    <div class="group-bubble user">
+                    <div class="group-bubble user" ${bosSwipeAttr("group", msg.id, Boolean(msg.content.trim()), activeGroup.id)}>
                       ${targetSummary}
                       ${quotedRefHtml}
                       ${userTextHtml}
@@ -18298,7 +18467,7 @@ function renderGroupMessagesHtml(
                     ${stagePill}
                     ${statusPill}
                   </div>
-                  <div class="group-bubble assistant ${msg.status === "needs_auth" || msg.status === "waiting_approval" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}">
+                  <div class="group-bubble assistant ${msg.status === "needs_auth" || msg.status === "waiting_approval" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}" ${bosSwipeAttr("group", msg.id, Boolean(displayGroupContent.trim()), activeGroup.id)}>
                     ${bodyContent}
                     ${noteActionsHtml}
                     ${renderChatWorkflowActionsHtml(msg.content)}
@@ -19360,6 +19529,7 @@ function bindGroupMessageRegionEvents(
   state: ManagerSnapshot,
   scopeRoot: ParentNode
 ): void {
+  bosBindBubbleGestures(scopeRoot);
   scopeRoot.querySelectorAll<HTMLElement>("[data-open-ext-agent-id]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (modal.kind !== "none") return;
@@ -22129,6 +22299,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
   });
 
+  bosBindBubbleGestures(document);
   document.querySelectorAll<HTMLButtonElement>("[data-quote-group-msg-id]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (modal.kind !== "none" || !state.activeGroupId) return;
@@ -25834,6 +26005,19 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         }
       );
     });
+    document.querySelectorAll<HTMLButtonElement>("[data-quote-direct-msg-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mid = btn.dataset.quoteDirectMsgId ?? "";
+        if (!mid) return;
+        directReplyToMsgId[activeDraftKey] = mid;
+        rerenderPreservingScroll();
+        document.querySelector<HTMLTextAreaElement>("#cue-direct-input")?.focus();
+      });
+    });
+    document.querySelector("#direct-quote-clear-btn")?.addEventListener("click", () => {
+      directReplyToMsgId[activeDraftKey] = null;
+      rerenderPreservingScroll();
+    });
     document.querySelectorAll<HTMLButtonElement>("[data-copy-direct-msg-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const mid = btn.dataset.copyDirectMsgId;
@@ -26431,7 +26615,16 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
           return `${t("[附件: {0}]", f.name)}\n\`\`\`${ext}\n${(f.textContent ?? "").trimEnd()}\n\`\`\``;
         })
         .join("\n\n");
-      const text = [baseText, attachBlock].filter(Boolean).join("\n\n");
+      const quoteId = directReplyToMsgId[activeDraftKey] ?? null;
+      const quoteMsg = quoteId
+        ? (state.cueDirectChats ?? [])
+            .find((c) => (c.providerId ?? "cue") === activeDirectPid && c.accountUuid === activeCueUuid)
+            ?.messages.find((m) => m.id === quoteId && Boolean(m.content.trim()))
+        : undefined;
+      const quoteBlock = quoteMsg
+        ? `[Membalas pesan ${quoteMsg.role === "user" ? bosOwnerName() : activeDirectTarget.displayName}: "${quoteMsg.content.replace(/\s+/g, " ").trim().slice(0, 300)}"]`
+        : "";
+      const text = [quoteBlock, baseText, attachBlock].filter(Boolean).join("\n\n");
       const uploadAttachments = await buildUploadAttachmentsWithPdfText(binFiles);
       const directScrollKey = `direct:${activeDirectPid}:${activeCueUuid}`;
       cueDirectSending = true;
@@ -26447,6 +26640,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         });
         forceChatScrollBottomKeys.add(directScrollKey);
         cueDirectDrafts[activeDraftKey] = "";
+        directReplyToMsgId[activeDraftKey] = null;
         directAttachedFiles[activeDraftKey] = [];
       } catch (err) {
         cueStageError = String(err);
