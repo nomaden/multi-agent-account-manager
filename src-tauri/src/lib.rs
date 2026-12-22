@@ -1369,7 +1369,7 @@ async fn set_app_language(
     return Err("Only the account manager can change the app language".to_string());
   }
   let english = match language.as_str() {
-    "en" => true,
+    "en" | "id" => true, // fork Bos: Indonesia memakai jalur non-Mandarin
     "zh-CN" => false,
     _ => return Err("Unsupported app language".to_string()),
   };
