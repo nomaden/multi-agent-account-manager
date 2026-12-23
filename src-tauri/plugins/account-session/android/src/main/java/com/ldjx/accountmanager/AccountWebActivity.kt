@@ -784,6 +784,7 @@ class AccountWebActivity : AppCompatActivity() {
                 if (!window.__maamHooked) {
                   window.__maamHooked = true;
                   const saveVal = (el) => {
+                    try { sessionStorage.setItem('__maam_login_active_at__', String(Date.now())); } catch (_) {}
                     if (!el || typeof el.value !== 'string') return;
                     const v = el.value.trim();
                     if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)) {
@@ -805,6 +806,14 @@ class AccountWebActivity : AppCompatActivity() {
                 try { typed = typed || sessionStorage.getItem('__maam_typed_identity__') || ''; } catch (_) {}
                 const host = (location.hostname || '').toLowerCase();
                 const path = (location.pathname || '').toLowerCase();
+                const bodyTextEarly = (document.body && document.body.innerText) || '';
+                const isVerificationStep = /check your (text messages|email)|enter (a |the )?(recovery )?code|confirmation code|resend code|verification code|one-time code|输入验证码|验证码|检查你的邮箱/i.test(bodyTextEarly);
+                let loginActiveAt = 0;
+                try { loginActiveAt = parseInt(sessionStorage.getItem('__maam_login_active_at__') || '0', 10) || 0; } catch (_) {}
+                if (isVerificationStep) {
+                  try { sessionStorage.setItem('__maam_login_active_at__', String(Date.now())); } catch (_) {}
+                }
+                const signInInProgress = isVerificationStep || Boolean(typed && loginActiveAt && (Date.now() - loginActiveAt) < 15 * 60 * 1000);
                 const isCustom = Boolean(window.__maamIsCustom);
                 const customHost = (window.__maamCustomHost || '').toLowerCase();
                 const matchesDomain = (h, d) => Boolean(d) && (h === d || h.endsWith('.' + d));
@@ -842,7 +851,7 @@ class AccountWebActivity : AppCompatActivity() {
                 if (document.readyState === 'loading') {
                   return makeLoading();
                 }
-                const loginInputs = document.querySelectorAll('input[type="email"], input[type="password"], input[autocomplete="one-time-code"], input[placeholder*="邮箱"], input[placeholder*="手机"], input[placeholder*="email" i], input[placeholder*="phone" i]');
+                const loginInputs = document.querySelectorAll('input[type="email"], input[type="password"], input[type="tel"], input[autocomplete="one-time-code"], input[inputmode="numeric"], input[name*="code" i], input[name*="otp" i], input[id*="code" i], input[id*="otp" i], input[placeholder*="邮箱"], input[placeholder*="手机"], input[placeholder*="验证码"], input[placeholder*="email" i], input[placeholder*="phone" i], input[placeholder*="code" i], input[aria-label*="code" i]');
                 const hasVisibleLoginInput = () => {
                   for (const inp of loginInputs) {
                     if (inp.disabled || inp.readOnly) continue;
@@ -858,7 +867,7 @@ class AccountWebActivity : AppCompatActivity() {
                 });
                 if (isExternalLoginHost) {
                   if (/^\/(login|signin|signup|auth)\b/.test(path) || hasVisibleLoginInput()) {
-                    return makeLoggedOut();
+                    return signInInProgress ? makeLoading() : makeLoggedOut();
                   }
                   return makeLoading();
                 }
@@ -877,12 +886,12 @@ class AccountWebActivity : AppCompatActivity() {
                   }
                 }
                 if (/^\/(login|signin|signup|auth|sso|verify-phone)(?:\/|$)/.test(path)) {
-                  return makeLoggedOut();
+                  return signInInProgress ? makeLoading() : makeLoggedOut();
                 }
                 const bodyText = (document.body && document.body.innerText) || '';
                 const isDomLoginSuspected =
                   (!hasChatComposer && !/^\/(settings|profile|account)\b/.test(path) && hasVisibleLoginInput()) ||
-                  (!hasChatComposer && /登录或创建账户|Log in or sign up|Sign in to|登录以继续|通过 Google 继续|Continue with Google|通过 Apple 继续|Continue with Apple/i.test(bodyText));
+                  (!hasChatComposer && /登录或创建账户|Log in or sign up|Sign in to|登录以继续|通过 Google 继续|Continue with Google|通过 Apple 继续|Continue with Apple|check your (text messages|email)|enter (a |the )?(recovery )?code|confirmation code|resend code|verification code/i.test(bodyText));
                 if (isDomLoginSuspected) {
                   if (host.endsWith('muse.ai')) {
                     const mState = window.__maamMuseAuth || (window.__maamMuseAuth = { status: 'unknown', checkedAt: 0, inflight: false });
@@ -908,13 +917,13 @@ class AccountWebActivity : AppCompatActivity() {
                       });
                     }
                     if (mState.status === 'invalid') {
-                      return makeLoggedOut();
+                      return signInInProgress ? makeLoading() : makeLoggedOut();
                     }
                     if (mState.status !== 'ok') {
                       return makeLoading();
                     }
                   } else {
-                    return makeLoggedOut();
+                    return signInInProgress ? makeLoading() : makeLoggedOut();
                   }
                 }
                 if (document.readyState !== 'complete') {

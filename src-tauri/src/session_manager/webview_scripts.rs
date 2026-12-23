@@ -1639,7 +1639,10 @@ __MAAM_AUTO_APPROVE_WATCHER__
       const v = el.value.trim();
       if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)) {
         window.__maamTypedIdentity = v.toLowerCase();
-        try { sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity); } catch (_) {}
+        try {
+          sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity);
+          sessionStorage.setItem('__maam_login_active_at__', String(Date.now()));
+        } catch (_) {}
       } else if (/^\+?\d[\d\s-]{6,16}$/.test(v) && (el.type === 'tel' || /手机|phone|tel/i.test(el.placeholder || el.name || ''))) {
         window.__maamTypedPhone = v.replace(/\s+/g, '');
         try { sessionStorage.setItem('__maam_typed_phone__', window.__maamTypedPhone); } catch (_) {}
@@ -2080,7 +2083,10 @@ pub(super) const IDENTITY_PROBE_JS: &str = r#"(() => {
       const v = (el.value || '').trim();
       if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)) {
         window.__maamTypedIdentity = v.toLowerCase();
-        try { sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity); } catch (_) {}
+        try {
+          sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity);
+          if (el === document.activeElement) sessionStorage.setItem('__maam_login_active_at__', String(Date.now()));
+        } catch (_) {}
       }
     });
     let typed = window.__maamTypedIdentity || '';
@@ -2091,6 +2097,14 @@ pub(super) const IDENTITY_PROBE_JS: &str = r#"(() => {
     } catch (_) {}
     const host = (location.hostname || '').toLowerCase();
     const path = (location.pathname || '').toLowerCase();
+    const bodyTextEarly = (document.body && document.body.innerText) || '';
+    const isVerificationStep = /check your (text messages|email)|enter (a |the )?(recovery )?code|confirmation code|resend code|verification code|one-time code|输入验证码|验证码|检查你的邮箱/i.test(bodyTextEarly);
+    let loginActiveAt = 0;
+    try { loginActiveAt = parseInt(sessionStorage.getItem('__maam_login_active_at__') || '0', 10) || 0; } catch (_) {}
+    if (isVerificationStep) {
+      try { sessionStorage.setItem('__maam_login_active_at__', String(Date.now())); } catch (_) {}
+    }
+    const signInInProgress = isVerificationStep || Boolean((typed || phone) && loginActiveAt && (Date.now() - loginActiveAt) < 15 * 60 * 1000);
     const isPrimary =
       host === 'muse.ai' || host.endsWith('.muse.ai') ||
       host === 'app.hark.com' || host.endsWith('.hark.com') ||
@@ -2173,7 +2187,7 @@ pub(super) const IDENTITY_PROBE_JS: &str = r#"(() => {
     });
     if (isExternalLoginHost) {
       if (/^\/(login|signin|signup|auth)\b/.test(path) || hasVisibleLoginInput()) {
-        return makeLoggedOut(false);
+        return signInInProgress ? makeLoading() : makeLoggedOut(false);
       }
       if (isMetaAccountCenter && document.readyState !== 'loading') {
         const metaBodyText = (document.body && document.body.innerText) || '';
@@ -2245,7 +2259,7 @@ pub(super) const IDENTITY_PROBE_JS: &str = r#"(() => {
       }
     }
     if (/^\/(login|signin|signup|auth|sso|verify-phone)(?:\/|$)/.test(path)) {
-      return makeLoggedOut(false);
+      return signInInProgress ? makeLoading() : makeLoggedOut(false);
     }
     let cachedBodyText = null;
     const getBodyText = () => {
@@ -2256,13 +2270,13 @@ pub(super) const IDENTITY_PROBE_JS: &str = r#"(() => {
     };
     const isDomLoginSuspected =
       (!hasChatComposer && !/^\/(settings|profile|account)\b/.test(path) && (hasVisibleLoginInput() || hasFocusedInput)) ||
-      (!hasChatComposer && /登录或创建账户|登录\s*Muse|Log in to Muse|使用其他账户|Use another account|Log in or sign up|Sign in to|登录以继续|通过 Google 继续|Continue with Google|通过 Apple 继续|Continue with Apple|Continue with email|使用邮箱继续|输入验证码|验证码|verification code|enter the code|enter code|check your email|检查你的邮箱|手机号或邮箱/i.test(getBodyText()));
+      (!hasChatComposer && /登录或创建账户|登录\s*Muse|Log in to Muse|使用其他账户|Use another account|Log in or sign up|Sign in to|登录以继续|通过 Google 继续|Continue with Google|通过 Apple 继续|Continue with Apple|Continue with email|使用邮箱继续|输入验证码|验证码|verification code|enter the code|enter code|check your email|check your text messages|confirmation code|resend code|recovery code|检查你的邮箱|手机号或邮箱/i.test(getBodyText()));
     if (isDomLoginSuspected) {
       if (host.endsWith('muse.ai')) {
         const acMuse = window.__maamAuthCheck;
         if (acMuse && acMuse.status === 'ok') {
         } else if (acMuse && acMuse.status === 'invalid') {
-          return makeLoggedOut(false);
+          return signInInProgress ? makeLoading() : makeLoggedOut(false);
         } else {
           if (typeof window.__maamVerifySession === 'function') {
             window.__maamVerifySession(true);
@@ -2270,7 +2284,7 @@ pub(super) const IDENTITY_PROBE_JS: &str = r#"(() => {
           return makeLoading();
         }
       } else if (!(window.__maamAuthCheck && window.__maamAuthCheck.status === 'ok' && hasFocusedInput && !hasVisibleLoginInput())) {
-        return makeLoggedOut(false);
+        return signInInProgress ? makeLoading() : makeLoggedOut(false);
       }
     }
     if (host.endsWith('hark.com') && !hasChatComposer && getBodyText().trim() === 'Unauthorized') {
@@ -2292,7 +2306,7 @@ pub(super) const IDENTITY_PROBE_JS: &str = r#"(() => {
     if (!hasChatComposer) {
       const ac = window.__maamAuthCheck;
       if (ac && ac.status === 'invalid') {
-        return makeLoggedOut(!(hasVisibleLoginInput() || hasFocusedInput || Boolean(typed || phone)));
+        return signInInProgress ? makeLoading() : makeLoggedOut(!(hasVisibleLoginInput() || hasFocusedInput || Boolean(typed || phone)));
       }
       const hasErrorActionBtn = Array.from(document.querySelectorAll('button, a, [role="button"]')).some((el) => {
         if (!el || !el.isConnected) return false;

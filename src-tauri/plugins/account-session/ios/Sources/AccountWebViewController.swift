@@ -2252,7 +2252,10 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       const v = el.value.trim();
       if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)) {
         window.__maamTypedIdentity = v.toLowerCase();
-        try { sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity); } catch (_) {}
+        try {
+          sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity);
+          sessionStorage.setItem('__maam_login_active_at__', String(Date.now()));
+        } catch (_) {}
       }
     };
     document.addEventListener('input', (e) => capture(e.target), true);
@@ -2269,12 +2272,24 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       const v = (el.value || '').trim();
       if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)) {
         window.__maamTypedIdentity = v.toLowerCase();
+        try {
+          sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity);
+          if (el === document.activeElement) sessionStorage.setItem('__maam_login_active_at__', String(Date.now()));
+        } catch (_) {}
       }
     });
     let typed = window.__maamTypedIdentity || '';
     try { typed = typed || sessionStorage.getItem('__maam_typed_identity__') || ''; } catch (_) {}
     const host = (location.hostname || '').toLowerCase();
     const path = (location.pathname || '').toLowerCase();
+    const bodyTextEarly = (document.body && document.body.innerText) || '';
+    const isVerificationStep = /check your (text messages|email)|enter (a |the )?(recovery )?code|confirmation code|resend code|verification code|one-time code|输入验证码|验证码|检查你的邮箱/i.test(bodyTextEarly);
+    let loginActiveAt = 0;
+    try { loginActiveAt = parseInt(sessionStorage.getItem('__maam_login_active_at__') || '0', 10) || 0; } catch (_) {}
+    if (isVerificationStep) {
+      try { sessionStorage.setItem('__maam_login_active_at__', String(Date.now())); } catch (_) {}
+    }
+    const signInInProgress = isVerificationStep || Boolean(typed && loginActiveAt && (Date.now() - loginActiveAt) < 15 * 60 * 1000);
     const isMetaCenter = host === 'accountscenter.meta.com';
     const isPrimary = host === 'muse.ai' || host.endsWith('.muse.ai') || host === 'app.hark.com' || host.endsWith('.hark.com') || host === 'cue.im' || host.endsWith('.cue.im') || host === 'manus.im' || host.endsWith('.manus.im') || host === 'doubao.com' || host.endsWith('.doubao.com');
     const isExtLogin = host === 'meta.com' || host.endsWith('.meta.com') || host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'appleid.apple.com';
@@ -2293,7 +2308,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
         const metaEmail = cands.find((e) => !providerMail.test(e)) || cands[0] || '';
         return JSON.stringify({ auth: false, loggedOut: false, staleSession: false, typed, email: metaEmail, avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
       }
-      return JSON.stringify({ auth: false, loggedOut: /^\/(login|signin|signup|auth)\b/.test(path) || hasLoginInput || hasFocusedInput, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
+      return JSON.stringify({ auth: false, loggedOut: !signInInProgress && (/^\/(login|signin|signup|auth)\b/.test(path) || hasLoginInput || hasFocusedInput), staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
     }
     if (!isPrimary || document.readyState !== 'complete') {
       return JSON.stringify({ auth: false, loggedOut: false, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
@@ -2319,26 +2334,26 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       }
     }
     if (/^\/(login|signin|signup|auth|sso|verify-phone)(?:\/|$)/.test(path)) {
-      return JSON.stringify({ auth: false, loggedOut: true, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
+      return JSON.stringify({ auth: false, loggedOut: !signInInProgress, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
     }
-    const isDomLoginSuspected = (!hasComposer && (hasLoginInput || hasFocusedInput)) || (!hasComposer && /登录或创建账户|登录\s*Muse|Log in to Muse|使用其他账户|Use another account|Log in or sign up|Sign in to|登录以继续|通过\s*Google\s*继续|Continue with Google|通过\s*Apple\s*继续|Continue with Apple|Continue with email|使用邮箱继续|输入验证码|验证码|verification code|enter the code|Enter code|check your email|检查你的邮箱|手机号或邮箱/i.test(bodyText));
+    const isDomLoginSuspected = (!hasComposer && (hasLoginInput || hasFocusedInput)) || (!hasComposer && /登录或创建账户|登录\s*Muse|Log in to Muse|使用其他账户|Use another account|Log in or sign up|Sign in to|登录以继续|通过\s*Google\s*继续|Continue with Google|通过\s*Apple\s*继续|Continue with Apple|Continue with email|使用邮箱继续|输入验证码|验证码|verification code|enter the code|Enter code|check your email|check your text messages|confirmation code|resend code|recovery code|检查你的邮箱|手机号或邮箱/i.test(bodyText));
     if (isDomLoginSuspected) {
       if (host.endsWith('muse.ai')) {
         const acMuse = window.__maamAuthCheck;
         if (acMuse && acMuse.status === 'ok') {
         } else if (acMuse && acMuse.status === 'invalid') {
-          return JSON.stringify({ auth: false, loggedOut: true, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
+          return JSON.stringify({ auth: false, loggedOut: !signInInProgress, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
         } else {
           if (typeof window.__maamVerifySession === 'function') window.__maamVerifySession(true);
           return JSON.stringify({ auth: false, loggedOut: false, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
         }
       } else {
-        return JSON.stringify({ auth: false, loggedOut: true, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
+        return JSON.stringify({ auth: false, loggedOut: !signInInProgress, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
       }
     }
     if (!hasComposer && window.__maamAuthCheck && window.__maamAuthCheck.status === 'invalid') {
       const staleSession = !(hasLoginInput || hasFocusedInput || Boolean(typed));
-      return JSON.stringify({ auth: false, loggedOut: true, staleSession, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
+      return JSON.stringify({ auth: false, loggedOut: !signInInProgress, staleSession, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
     }
     if (!hasComposer && typeof window.__maamVerifySession === 'function') {
       window.__maamVerifySession();
