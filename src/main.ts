@@ -15196,7 +15196,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
   const filtered = query
     ? accs.filter((a) => a.alias.toLowerCase().includes(query) || (a.quotaText ?? "").toLowerCase().includes(query))
     : accs;
-  const pastels = ["#cfe6f7", "#e3d7f7", "#cdeedd", "#fde8c8", "#fbdce5", "#d7f0f2"];
+  const pastels = ["#bcd9f7", "#d9c8f5", "#b9e8cd", "#fde8c8", "#fbdce5", "#d7f0f2"];
   const best = findBestAvailableAccount(state, "muse");
   const anyProxy = accs.some((a) => a.proxyPoolId || a.proxyUrl);
   const cards = filtered.map((acc, idx) => {
@@ -15217,10 +15217,9 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
           <div class="mw-acc-ring" style="${ring}"><div class="mw-acc-ava">${avatar}</div><span class="mw-acc-dot ${loggedOut || presence.state === "offline" ? "off" : ""}"></span></div>
         </div>
         <div class="mw-acc-meta">
-          <div class="mw-acc-name">${escapeHtml(localizeAccountAlias(acc.alias))}</div>
+          <div class="mw-acc-namerow"><span class="mw-acc-name">${escapeHtml(localizeAccountAlias(acc.alias))}</span>${rem !== null ? `<span class="mw-acc-pct ${rem <= 10 ? "low" : ""}">${rem}%</span>` : ""}</div>
           <div class="mw-acc-status">${status}</div>
         </div>
-        ${rem !== null ? `<div class="mw-acc-pct ${rem <= 10 ? "low" : ""}">${rem}%</div>` : ""}
         <div class="mw-acc-ops">
           <button class="mw-acc-op" data-provider-id="${escapeHtml(acc.providerId)}" data-rename-uuid="${escapeHtml(acc.uuid)}" title="Pengaturan akun" aria-label="Pengaturan akun" type="button">⋮</button>
           <button class="mw-acc-op danger" data-provider-id="${escapeHtml(acc.providerId)}" data-remove-uuid="${escapeHtml(acc.uuid)}" title="Hapus akun" aria-label="Hapus akun" type="button">${ICON_TRASH}</button>
@@ -15499,6 +15498,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
         ${renderMobileWelfareEntry()}
 
         
+        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">Plengerz v0.9.14</span><span class="me-cell-sub">Build Akun pastel · Archivo Narrow · 10 palet tema</span></span></div></div>
         <div class="me-section-title">Tema · palet warna</div>
         <div class="me-section mw-theme-section">
           <div class="mw-theme-grid">
@@ -19038,7 +19038,7 @@ function render(): void {
             <div class="lg-blob lg-blob-2"></div>
             <div class="lg-blob lg-blob-3"></div>
           </div>
-          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">Plengerz</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
+          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">Plengerz</span><span class="mw-build-tag">v0.9.14 · Akun pastel</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
