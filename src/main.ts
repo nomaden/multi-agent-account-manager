@@ -16421,7 +16421,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
     ? t("附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）")
     : t("附加图片或文件（≤ 50MB 直接上传，> 50MB 自动按本地路径引用；最多 6 个）");
   const inputPlaceholder = isMobile
-    ? t("给 {0} 发消息…", cfg.displayName)
+    ? "Kirim pesan"
     : t("给 {0} 发消息（支持图片/文件拖入或粘贴，Enter 发送，Shift+Enter 换行）", cfg.displayName);
 
   const archivedTopics: DirectChatTopic[] = directChat?.archivedTopics ?? [];
@@ -19037,7 +19037,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                   id="group-chat-input"
                   class="group-chat-input"
                   rows="1"
-                  placeholder="${isMobilePlatform(state.platform) ? t("输入消息，@ 点名…") : t("输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）")}"
+                  placeholder="${isMobilePlatform(state.platform) ? "Kirim pesan" : t("输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）")}"
                 >${escapeHtml(draftVal)}</textarea>
                 <div class="composer-inline-actions">
                   <button id="group-gallery-btn" class="btn direct-attach-btn" type="button" title="Galeri foto & video" aria-label="Galeri foto & video" ${groupSending ? "disabled" : ""}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>

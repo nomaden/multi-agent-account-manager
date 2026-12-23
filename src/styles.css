@@ -17933,3 +17933,38 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
 .bos-ctx-item{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font-size:14px;padding:10px 10px;border-radius:9px;cursor:pointer}
 .bos-ctx-item:active{background:rgba(134,150,160,.16)}
 :root[data-theme="dark"] .bos-ctx-menu{background:#233138;border-color:rgba(134,150,160,.3);color:#e9edef}
+
+/* Plengerz 23 Des: UI chat mobile ala Muse Chrome Android — putih bersih,
+   bubble abu muda radius besar, composer pill, judul tengah atas. */
+@media (max-width:820px){
+ .wx-mobile .group-chat-stage,.mobile-shell .group-chat-stage,.wx-mobile .cue-direct-stage{background:#fff!important}
+ .wx-mobile .group-messages,.mobile-shell .group-messages{background:#fff!important;padding:14px 14px 10px!important}
+ .wx-mobile .group-chat-header,.mobile-shell .group-chat-header{background:rgba(255,255,255,.96)!important;border-bottom:0!important;box-shadow:none!important;position:relative}
+ .wx-mob-group-top-row,.wx-mob-chat-header{justify-content:center!important}
+ .wx-mob-group-left{position:absolute;left:8px}
+ .wx-mob-group-right,.wx-mob-hdr-ops{position:absolute;right:8px}
+ .wx-mob-group-title,.cue-direct-name{font-size:16px!important;font-weight:600!important;color:#111!important;text-align:center}
+ .cue-direct-sub,.wx-group-count-txt{display:none!important}
+ .wx-mob-direct-ident{justify-content:center!important;width:100%}
+ .group-msg{margin:0 0 14px!important}
+ .group-msg.assistant .group-msg-avatar,.group-msg.assistant .group-msg-avatar-btn{display:none!important}
+ .group-msg-head,.group-msg-meta{font-size:12px!important;margin:0 4px 4px!important}
+ .group-bubble{border-radius:22px!important;padding:13px 16px!important;box-shadow:none!important;border:0!important;font-size:calc(15.5px*var(--bos-font-scale,1));line-height:1.45}
+ .group-bubble.assistant{background:color-mix(in srgb,var(--member-soft,#f0f0f0) 55%,#f0f0f0)!important;border:1px solid var(--member-border,#eee)!important;color:#111!important;border-top-left-radius:22px!important;max-width:92%}
+ .group-bubble.assistant::before,.group-bubble.user::after{display:none!important}
+ .group-bubble.user{background:var(--bos-owner-bubble,#eef6ee)!important;color:#111!important;border-top-right-radius:22px!important}
+ .group-bubble.user .group-msg-text,.group-bubble.user .group-msg-text *{color:#111!important}
+ .bos-bubble-time{color:#9a9a9a!important}
+ .wx-mobile .group-composer,.mobile-shell .group-composer{background:#fff!important;border-top:0!important;padding:8px 12px calc(10px + env(safe-area-inset-bottom))!important}
+ .group-input-row .composer-input-box{background:#fff!important;border:1px solid #e8e8e8!important;border-radius:999px!important;box-shadow:0 2px 14px rgba(0,0,0,.08)!important;min-height:54px}
+ .composer-field-row{align-items:center!important}
+ .composer-inline-actions{order:-1;padding:0 0 0 8px!important}
+ .composer-inline-actions .direct-attach-btn{width:36px;height:36px;color:#111!important;font-size:22px}
+ .composer-inline-actions .direct-attach-btn:not(#group-attach-btn):not(#direct-attach-btn){display:none!important}
+ .composer-field-row .group-chat-input{padding:14px 8px!important;font-size:calc(16px*var(--bos-font-scale,1))!important;color:#111!important}
+ .composer-field-row .group-chat-input::placeholder{color:#9a9a9a!important}
+ .group-input-row .group-send-btn{height:54px;min-height:54px;border-radius:999px!important;background:#111!important;color:#fff!important;padding:0 18px!important}
+ .bos-admin-panel,.bos-pinned-bar{background:#fafafa!important;border-bottom:1px solid #eee!important}
+}
+
+@media (max-width:820px){.group-msg.assistant .group-msg-name{color:var(--member-color,#111)!important;font-weight:700}}
