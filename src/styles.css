@@ -18505,3 +18505,11 @@ body{background:var(--frame,#0b4a3a)}
  .composer-field-row .group-chat-input{padding:4px 3px!important;font-size:.94em!important;min-height:28px}
  .group-input-row .group-send-btn{height:28px;min-height:28px;border-radius:50%;padding:0 10px!important}
 }
+
+/* Plengerz v0.9.16 Nav preview: matikan liquid lens lama, nav rata nempel bawah */
+.wx-mobile .mobile-bottom-nav .lg-lens,.wx-mobile .mobile-bottom-nav .lg-lens-tail,.wx-chat-filter-bar .lg-lens,.wx-chat-filter-bar .lg-lens-tail{display:none!important}
+.mobile-bottom-nav{left:0!important;right:0!important;bottom:0!important;margin:0!important;border-radius:0!important;border:0!important;background:#0b4a3a!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;box-shadow:none!important}
+.mobile-nav-item{color:#cfe3d8!important;border-radius:14px!important;min-height:44px!important}
+.mobile-nav-item.active{background:#12836f!important;color:#fff!important}
+.mobile-nav-item.active .mobile-nav-icon{color:#f5a623!important}
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active{background:#12836f!important;color:#fff!important}
