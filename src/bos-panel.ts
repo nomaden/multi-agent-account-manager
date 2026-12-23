@@ -156,31 +156,55 @@ button,input,textarea,select{font-size:calc(14px*var(--bos-font-scale))}
 
 let openBosPanelImpl: (() => void) | null = null;
 let bosDelegationBound = false;
+let bosPanelOpenedAt = 0;
 export function openBosPanel(): void {
-  initBosPanel();
-  // Kalau sheet lama ada di DOM tapi impl hilang (render ulang aplikasi),
-  // bangun ulang supaya klik tidak pernah jadi no-op.
-  if (!openBosPanelImpl) {
-    document.getElementById("bos-sheet")?.remove();
-    document.getElementById("bos-backdrop")?.remove();
+  try {
     initBosPanel();
+    // Kalau sheet lama ada di DOM tapi impl hilang (render ulang aplikasi),
+    // bangun ulang supaya klik tidak pernah jadi no-op.
+    if (!openBosPanelImpl) {
+      document.getElementById("bos-sheet")?.remove();
+      document.getElementById("bos-backdrop")?.remove();
+      initBosPanel();
+    }
+    bosPanelOpenedAt = Date.now();
+    openBosPanelImpl?.();
+  } catch {
+    // Jalur terakhir: buang sheet lama, bangun ulang dari nol, buka lagi.
+    try {
+      openBosPanelImpl = null;
+      document.getElementById("bos-sheet")?.remove();
+      document.getElementById("bos-backdrop")?.remove();
+      initBosPanel();
+      bosPanelOpenedAt = Date.now();
+      openBosPanelImpl?.();
+    } catch { /* abaikan */ }
   }
-  openBosPanelImpl?.();
 }
-export function initBosPanel(): void {
-  applyLook();
-  // Delegasi klik global, didaftarkan sekali: sel Font & OWNER di tab Saya
-  // tetap bisa diklik walau render ulang mengganti DOM / bindEvents gagal
-  // di tengah. Ini perbaikan "font ga bisa di klik" 23 Des.
-  if (!bosDelegationBound && typeof document !== "undefined") {
-    bosDelegationBound = true;
-    document.addEventListener("click", (ev) => {
-      const target = ev.target as HTMLElement | null;
-      if (target?.closest?.("#bos-owner-font-btn")) {
-        ev.preventDefault();
-        openBosPanel();
-        return;
+// Delegasi klik global. Didaftarkan saat modul diimpor (lihat bawah), BUKAN
+// menunggu initBosPanel() di ujung main.ts: data 23 Des menunjukkan handler
+// = 0 sebelum init, jadi sekali init gagal/terlewat, klik Font mati diam-diam
+// tanpa error terlihat. Sekarang handler hidup sejak import.
+function bindBosDelegation(): void {
+  if (bosDelegationBound || typeof document === "undefined") return;
+  bosDelegationBound = true;
+  let downX = 0;
+  let downY = 0;
+  document.addEventListener("pointerdown", (ev) => { downX = ev.clientX; downY = ev.clientY; }, true);
+  const onTap = (ev: Event) => {
+    const target = ev.target as HTMLElement | null;
+    if (target?.closest?.("#bos-owner-font-btn,[data-bos-open-font]")) {
+      // pointerup + click dari tap yang sama: buka sekali saja.
+      if (Date.now() - bosPanelOpenedAt < 700) return;
+      if (ev.type === "pointerup") {
+        const pe = ev as PointerEvent;
+        if (Math.hypot(pe.clientX - downX, pe.clientY - downY) > 12) return; // scroll, bukan tap
       }
+      ev.preventDefault();
+      openBosPanel();
+      return;
+    }
+    if (ev.type !== "click") return;
       const addBtn = target?.closest?.("[data-bos-note-add]") as HTMLElement | null;
       if (addBtn) {
         const gid = addBtn.dataset.bosNoteAdd || "";
@@ -208,8 +232,14 @@ export function initBosPanel(): void {
         } catch { /* abaikan */ }
         window.dispatchEvent(new CustomEvent("plengerz-owner-updated"));
       }
-    }, true);
-  }
+  };
+  document.addEventListener("click", onTap, true);
+  document.addEventListener("pointerup", onTap, true);
+}
+try { bindBosDelegation(); } catch { /* abaikan */ }
+export function initBosPanel(): void {
+  bindBosDelegation();
+  try { applyLook(); } catch { /* localStorage gagal tidak boleh memblokir panel */ }
   if (document.getElementById("bos-sheet") && openBosPanelImpl) return;
   const style = document.createElement("style");
   style.textContent = CSS + LOOK_CSS;
@@ -220,7 +250,10 @@ export function initBosPanel(): void {
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-label", "Panel OWNER");
 
-  const close = () => { sheet.classList.remove("open"); backdrop.classList.remove("open"); };
+  const close = () => {
+    sheet.classList.remove("open"); backdrop.classList.remove("open");
+    sheet.style.display = "none"; backdrop.style.display = "none";
+  };
   const render = () => {
     const ids = load();
     sheet.innerHTML = `
@@ -311,15 +344,20 @@ export function initBosPanel(): void {
     sheet.querySelector("#bos-add")?.addEventListener("click", add);
     sheet.querySelector<HTMLInputElement>("#bos-name")?.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
   };
-  backdrop.addEventListener("click", close);
+  // Tap yang membuka panel tidak boleh langsung menutupnya lewat click
+  // sintetis yang jatuh ke backdrop yang baru muncul di bawah jari.
+  backdrop.addEventListener("click", () => { if (Date.now() - bosPanelOpenedAt > 600) close(); });
   document.head.append(style);
   document.body.append(backdrop, sheet);
   // Entry point permanen ada di tab Saya (sel native renderMobileMeTab),
   // bukan FAB melayang yang bisa hilang ketimpa render ulang aplikasi.
   openBosPanelImpl = () => {
     if (!backdrop.isConnected || !sheet.isConnected) document.body.append(backdrop, sheet);
-    sheet.style.display = "block";
-    backdrop.style.display = "block";
-    render(); sheet.classList.add("open"); backdrop.classList.add("open");
+    render();
+    // Paksa tampil lewat inline style: menang atas stylesheet mana pun yang
+    // mungkin menimpa #bos-sheet (transform/opacity/z-index/visibility).
+    sheet.style.cssText += ";display:block;visibility:visible;opacity:1;transform:none;pointer-events:auto;z-index:2147483647";
+    backdrop.style.cssText += ";display:block;visibility:visible;opacity:1;pointer-events:auto;z-index:2147483646";
+    sheet.classList.add("open"); backdrop.classList.add("open");
   };
 }

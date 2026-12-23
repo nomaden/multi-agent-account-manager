@@ -15792,7 +15792,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             <span class="me-cell-val">${themeLabel(themeMode)}</span>
             <span class="me-cell-arrow">›</span>
           </button>
-          <button id="bos-owner-font-btn" class="me-cell" type="button">
+          <button id="bos-owner-font-btn" data-bos-open-font="1" class="me-cell" type="button">
             <span class="me-cell-icon" style="color:#25d366;font-weight:800">Aa</span>
             <span class="me-cell-main">
               <span class="me-cell-label">Pengaturan Font &amp; OWNER</span>
