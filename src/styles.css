@@ -18410,3 +18410,37 @@ body{background:var(--frame,#0b4a3a)}
  .group-input-row .group-send-btn{height:44px;min-height:44px;background:var(--primary)!important;color:#fff!important;padding:0 15px!important;font-size:12.5px}
  .bos-workspace,.bos-admin-panel,.bos-pinned-bar{background:var(--surface)!important;border-bottom:1px solid var(--border)!important;font-size:12px}
 }
+
+/* --- Layar Akun sama preview MuseWorkspace (kecil skala WhatsApp) --- */
+.mw-brandbar{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;background:var(--frame,#0b4a3a);color:#fff}
+.mw-logo{display:flex;align-items:flex-end;gap:3px}
+.mw-logo i{display:block;width:5px;border-radius:2px;background:var(--accent,#f59e0b)}
+.mw-logo i:nth-child(1){height:12px}.mw-logo i:nth-child(2){height:18px}.mw-logo i:nth-child(3){height:24px}
+.mw-brand-name{font-family:var(--mw-condensed);font-size:calc(17px*var(--bos-font-scale,1));font-weight:700;letter-spacing:.02em;flex:1}
+.mw-sun{border:0;background:none;color:#fff;font-size:17px;cursor:pointer;padding:4px}
+.mobile-im-body{border-radius:22px 22px 0 0}
+.mw-acc-head{align-items:center}
+.mw-acc-count{font-size:calc(13px*var(--bos-font-scale,1));color:var(--text-muted);font-weight:600;margin-left:4px}
+.mw-acc-page{padding:4px 12px 16px;display:grid;gap:9px}
+.mw-acc-filter{display:flex;justify-content:space-between;align-items:center;font-size:calc(12px*var(--bos-font-scale,1));color:var(--text-sub);padding:2px 2px 0}
+.mw-acc-filter-r{color:var(--primary);font-weight:700}
+.mw-acc-card{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:7px 10px 7px 7px;box-shadow:0 1px 4px rgba(0,0,0,.05);cursor:pointer}
+.mw-acc-card.active{border-color:var(--primary)}
+.mw-acc-pastel{flex:none;border-radius:16px;padding:7px}
+.mw-acc-ring{position:relative;width:44px;height:44px;border-radius:50%;padding:3px;background:rgba(20,32,26,.18)}
+.mw-acc-ava{width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--surface);display:grid;place-items:center;font-family:var(--mw-condensed);font-weight:700;font-size:15px;color:var(--text-main)}
+.mw-acc-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.mw-acc-dot{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#1db954;border:2px solid var(--surface)}
+.mw-acc-dot.off{background:#b6beb8}
+.mw-acc-meta{flex:1;min-width:0}
+.mw-acc-name{font-family:var(--mw-condensed);font-size:calc(16px*var(--bos-font-scale,1));font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--text-main);white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.15}
+.mw-acc-status{font-size:calc(11.5px*var(--bos-font-scale,1));color:var(--primary);margin-top:1px}
+.mw-acc-pct{font-family:var(--mw-condensed);font-size:calc(17px*var(--bos-font-scale,1));font-weight:700;color:var(--primary);flex:none}
+.mw-acc-pct.low{color:#d1495b}
+.mw-acc-ops{display:flex;flex-direction:column;gap:2px;flex:none}
+.mw-acc-op{border:0;background:none;color:var(--text-sub);font-size:15px;line-height:1;padding:3px 4px;cursor:pointer}
+.mw-acc-op svg{width:13px;height:13px}
+.mw-acc-op.danger{color:var(--text-muted)}
+.mw-acc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+.mw-acc-best{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px 12px;font-size:calc(12px*var(--bos-font-scale,1));font-weight:650;color:var(--text-main)}
+.mw-acc-vpn{font-size:calc(11.5px*var(--bos-font-scale,1));color:var(--text-sub)}

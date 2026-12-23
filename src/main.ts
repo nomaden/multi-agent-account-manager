@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { escapeHtml, getLanguage, setLanguage, t, tBackend, tHtml } from "./i18n";
-import { BOS_THEMES, getBosFontSummary, getBosTheme, initBosPanel, openBosPanel } from "./bos-panel";
+import { BOS_THEMES, getBosFontSummary, getBosTheme, initBosPanel, openBosPanel, setBosTheme } from "./bos-panel";
 
 function localizeProviderName(prov: Pick<ProviderInfo, "name"> | null | undefined): string {
   const raw = prov?.name ?? "";
@@ -15367,7 +15367,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
 
   return `
     <div class="mobile-im-header wx-mob-header">
-      <div class="mobile-im-title">${tHtml("叠号")}</div>
+      <div class="mobile-im-title">Chat</div>
       <div class="mobile-im-header-actions">
         <button id="mobile-chat-sort-toggle-btn" class="ghost-icon-btn mobile-sort-btn ${desktopChatSortMode === "recent" ? "active" : ""}" data-chat-sort-toggle="1" type="button" title="${desktopChatSortMode === "recent" ? tHtml("当前：新消息置前（点击切回固定顺序）") : tHtml("当前：固定顺序，可拖动排序（点击切为新消息置前）")}" aria-label="${tHtml("消息列表排序")}">${ICON_SORT}<span>${desktopChatSortMode === "recent" ? tHtml("最近") : tHtml("固定")}</span></button>
         <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="${tHtml("快捷菜单")}" aria-label="${tHtml("快捷菜单")}">${ICON_PLUS}</button>
@@ -15389,218 +15389,65 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
 function renderMobileContactsTab(state: ManagerSnapshot): string {
   const conflictsHtml = renderConflictsHtml(state);
   const query = mobileContactQuery.trim().toLowerCase();
-  const forceExpand = query.length > 0;
-  const enabledProviders = state.providers.filter((p) => p.enabled && p.id === "muse");
-
-  const filteredGroups = query
-    ? state.groupChats.filter((g) => g.name.toLowerCase().includes(query))
-    : state.groupChats;
-  const groupsCollapsed = !forceExpand && mobileCollapsedGroups.has("groups");
-  const groupsHtml = `
-    <div class="qq-section">
-      <div class="qq-section-head" data-toggle-qq-group="groups">
-        <span class="qq-chevron ${groupsCollapsed ? "collapsed" : ""}">▾</span>
-        <span class="qq-section-icon">${ICON_GROUP}</span>
-        <span class="qq-section-title">${tHtml("我的群聊")}</span>
-        <span class="qq-section-count">${filteredGroups.length}</span>
-        <button id="create-group-btn" class="qq-head-add-btn" type="button" title="${tHtml("创建群聊")}" aria-label="${tHtml("创建群聊")}">${ICON_PLUS}</button>
-      </div>
-      ${
-        groupsCollapsed
-          ? ""
-          : `<div class="qq-section-body">
-              ${
-                filteredGroups.length === 0
-                  ? `<div class="qq-empty-hint">${query ? t("无匹配群聊") : t("暂无群聊，点击右侧 + 创建")}</div>`
-                  : filteredGroups
-                      .map((g, gIdx) => {
-                        const active = state.activeGroupId === g.id;
-                        const hasNeedsAuth = groupHasNeedsAuth(g);
-                        const canReorderMobGroups = !query && filteredGroups.length > 1;
-                        const avatarStack = g.members
-                          .slice(0, 3)
-                          .map((m) => {
-                            const meta = resolveMemberMeta(state, m);
-                            return renderMemberAvatarNode(
-                              state,
-                              meta.acc,
-                              meta.alias || t("成员"),
-                              "group-mini-avatar",
-                              meta.ext?.kind
-                            );
-                          })
-                          .join("");
-                        return `
-                          <div class="group-row qq-group-item ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}">
-                            <div class="group-avatar-stack">
-                              ${avatarStack || `<div class="avatar custom group-mini-avatar">${tHtml("群")}</div>`}
-                            </div>
-                            <div class="group-row-meta">
-                              <div class="group-row-top">
-                                <span class="account-alias">${escapeHtml(g.name)}</span>
-                                <span class="group-count-pill">${tHtml("{0}人", g.members.length)}</span>
-                                ${hasNeedsAuth ? `<span class="quota-warning-badge low">${tHtml("待授权")}</span>` : ""}
-                              </div>
-                            </div>
-                            <div class="row-ops">
-                              ${canReorderMobGroups ? `
-                                <div class="reorder-stack">
-                                  <button class="reorder-btn" data-move-group-id="${escapeHtml(g.id)}" data-move-dir="up" title="${tHtml("上移")}" aria-label="${tHtml("上移")}" type="button" ${gIdx === 0 ? "disabled" : ""}>▲</button>
-                                  <button class="reorder-btn" data-move-group-id="${escapeHtml(g.id)}" data-move-dir="down" title="${tHtml("下移")}" aria-label="${tHtml("下移")}" type="button" ${gIdx === filteredGroups.length - 1 ? "disabled" : ""}>▼</button>
-                                </div>
-                              ` : ""}
-                              <button class="action-icon-btn" data-edit-group-id="${escapeHtml(g.id)}" title="${tHtml("编辑群成员与名称")}" type="button">${ICON_EDIT}</button>
-                              <button class="action-icon-btn danger" data-delete-group-id="${escapeHtml(g.id)}" title="${tHtml("删除群聊")}" type="button">${ICON_TRASH}</button>
-                            </div>
-                          </div>
-                        `;
-                      })
-                      .join("")
-              }
-            </div>`
-      }
-    </div>
-  `;
-
-  const providerSectionsHtml = enabledProviders
-    .map((p, pIdx) => {
-      const groupKey = `provider:${p.id}`;
-      const allProviderAccs = state.accounts.filter((a) => a.providerId === p.id);
-      const filteredAccs = query
-        ? allProviderAccs.filter(
-            (a) =>
-              a.alias.toLowerCase().includes(query) ||
-              (a.quotaText ?? "").toLowerCase().includes(query)
-          )
-        : allProviderAccs;
-      if (query && filteredAccs.length === 0) return "";
-      const collapsed = !forceExpand && mobileCollapsedGroups.has(groupKey);
-      const authedCount = allProviderAccs.filter((a) => a.authState === "authenticated").length;
-      const countText =
-        allProviderAccs.length > 0 ? `${authedCount}/${allProviderAccs.length}` : "0";
-      const canReorderMobProv = !query && enabledProviders.length > 1;
-      const canReorderMobAccs = !query && state.conflicts.length === 0 && filteredAccs.length > 1;
-      return `
-        <div class="qq-section">
-          <div class="qq-section-head" data-toggle-qq-group="${escapeHtml(groupKey)}">
-            <span class="qq-chevron ${collapsed ? "collapsed" : ""}">▾</span>
-            <span class="qq-section-logo">${renderProviderLogo(p, "qq-logo-img")}</span>
-            <span class="qq-section-title">${escapeHtml(localizeProviderName(p))}</span>
-            <span class="qq-section-count">${countText}</span>
-            ${canReorderMobProv ? `
-              <div class="reorder-stack section-reorder-stack">
-                <button class="reorder-btn" data-move-provider-id="${escapeHtml(p.id)}" data-move-dir="up" title="${tHtml("上移")}" aria-label="${tHtml("上移")}" type="button" ${pIdx === 0 ? "disabled" : ""}>▲</button>
-                <button class="reorder-btn" data-move-provider-id="${escapeHtml(p.id)}" data-move-dir="down" title="${tHtml("下移")}" aria-label="${tHtml("下移")}" type="button" ${pIdx === enabledProviders.length - 1 ? "disabled" : ""}>▼</button>
-              </div>
-            ` : ""}
-            ${p.isCustom ? `<button class="qq-head-add-btn danger" data-delete-custom-provider="${escapeHtml(p.id)}" type="button" title="${tHtml("删除自定义站点")}">${ICON_TRASH}</button>` : ""}
-            <button class="qq-head-add-btn ${isUnsupportedProvider(p) ? "is-unsupported" : ""}" data-quick-add-provider="${escapeHtml(p.id)}" type="button" title="${isUnsupportedProvider(p) ? tHtml("暂未支持") : tHtml("新增 {0} 账号", escapeHtml(localizeProviderShortName(p)))}" aria-label="${tHtml("新增账号")}" ${isUnsupportedProvider(p) ? `disabled aria-disabled="true"` : ""}>${ICON_PLUS}</button>
-          </div>
-          ${
-            collapsed
-              ? ""
-              : `<div class="qq-section-body">
-                  ${
-                    filteredAccs.length === 0
-                      ? `<div class="qq-empty-hint">${tHtml("暂无账号，点击右侧 + 新增")}</div>`
-                      : filteredAccs
-                          .map((acc, idx) =>
-                            renderAccountRowHtml(
-                              state,
-                              acc,
-                              idx,
-                              filteredAccs.length,
-                              true,
-                              canReorderMobAccs,
-                              supportsAccountProxy(state.platform),
-                              false
-                            )
-                          )
-                          .join("")
-                  }
-                </div>`
-          }
+  const accs = state.accounts.filter((a) => a.providerId === "muse");
+  const filtered = query
+    ? accs.filter((a) => a.alias.toLowerCase().includes(query) || (a.quotaText ?? "").toLowerCase().includes(query))
+    : accs;
+  const pastels = ["#cfe6f7", "#e3d7f7", "#cdeedd", "#fde8c8", "#fbdce5", "#d7f0f2"];
+  const best = findBestAvailableAccount(state, "muse");
+  const anyProxy = accs.some((a) => a.proxyPoolId || a.proxyUrl);
+  const cards = filtered.map((acc, idx) => {
+    const presence = resolveAccountPresence(state, acc);
+    const active = isSameKey(state.activeAccount, acc);
+    const switching = isSameKey(effectiveSwitchingKey(state), acc);
+    const loggedOut = acc.authState === "logged_out";
+    const rem = typeof acc.quotaPercent === "number" ? Math.max(0, Math.min(100, Math.round(acc.quotaPercent))) : null;
+    const status = switching ? "Memuat…" : loggedOut ? "Login ulang" : presence.state === "limited" ? "Kuota habis" : presence.state === "offline" ? "Sesi berakhir" : active ? "Lanjut chat" : "Siap";
+    const avatarUrl = resolveAccountAvatarUrl(acc);
+    const avatar = avatarUrl
+      ? `<img src="${escapeHtml(avatarUrl)}" alt="" draggable="false" />`
+      : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
+    const ring = rem !== null ? `background:conic-gradient(#14201a 0 ${rem}%,rgba(20,32,26,.18) ${rem}% 100%)` : "";
+    return `
+      <div class="mw-acc-card ${active ? "active" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}">
+        <div class="mw-acc-pastel" style="background:${pastels[idx % pastels.length]}">
+          <div class="mw-acc-ring" style="${ring}"><div class="mw-acc-ava">${avatar}</div><span class="mw-acc-dot ${loggedOut || presence.state === "offline" ? "off" : ""}"></span></div>
         </div>
-      `;
-    })
-    .join("");
-
-  const extAgents = getDirectListExternalAgents(state);
-  const filteredExts = query
-    ? extAgents.filter(
-        (e) =>
-          e.name.toLowerCase().includes(query) ||
-          (e.model ?? "").toLowerCase().includes(query)
-      )
-    : extAgents;
-  const extCollapsed = !forceExpand && mobileCollapsedGroups.has("external");
-  const extSectionHtml =
-    query && filteredExts.length === 0
-      ? ""
-      : `
-        <div class="qq-section">
-          <div class="qq-section-head" data-toggle-qq-group="external">
-            <span class="qq-chevron ${extCollapsed ? "collapsed" : ""}">▾</span>
-            <span class="qq-section-icon">${ICON_USER_PLUS}</span>
-            <span class="qq-section-title">${tHtml("API / CLI 成员")}</span>
-            <span class="qq-section-count">${filteredExts.length}</span>
-            <button id="manage-external-agents-btn" class="qq-head-manage-btn" type="button">${tHtml("管理")}</button>
-          </div>
-          ${
-            extCollapsed
-              ? ""
-              : `<div class="qq-section-body">
-                  ${
-                    filteredExts.length === 0
-                      ? `<div class="qq-empty-hint">${tHtml("暂无外部成员，点击「管理」添加 OpenAI API")}</div>`
-                      : filteredExts
-                          .map(
-                            (ext) => `
-                            <div class="im-chat-row qq-ext-item" data-mobile-ext-chat-id="${escapeHtml(ext.id)}">
-                              <div class="avatar-wrap">${renderMemberAvatarNode(state, undefined, ext.name, "", ext.kind)}</div>
-                              <div class="im-chat-main">
-                                <div class="im-chat-top">
-                                  <span class="im-chat-name">${escapeHtml(ext.name)}</span>
-                                  <span class="group-count-pill">${ext.kind === "openai_api" ? "API" : "CLI"}</span>
-                                  ${renderExternalAgentLocationBadges(state, ext)}
-                                </div>
-                                <div class="im-chat-preview">${escapeHtml(ext.kind === "openai_api" ? `${ext.model} · ${ext.baseUrl}` : `${ext.command} ${ext.args.join(" ")}`.trim())}</div>
-                              </div>
-                            </div>
-                          `
-                          )
-                          .join("")
-                  }
-                </div>`
-          }
+        <div class="mw-acc-meta">
+          <div class="mw-acc-name">${escapeHtml(localizeAccountAlias(acc.alias))}</div>
+          <div class="mw-acc-status">${status}</div>
         </div>
-      `;
-
+        ${rem !== null ? `<div class="mw-acc-pct ${rem <= 10 ? "low" : ""}">${rem}%</div>` : ""}
+        <div class="mw-acc-ops">
+          <button class="mw-acc-op" data-provider-id="${escapeHtml(acc.providerId)}" data-rename-uuid="${escapeHtml(acc.uuid)}" title="Pengaturan akun" aria-label="Pengaturan akun" type="button">⋮</button>
+          <button class="mw-acc-op danger" data-provider-id="${escapeHtml(acc.providerId)}" data-remove-uuid="${escapeHtml(acc.uuid)}" title="Hapus akun" aria-label="Hapus akun" type="button">${ICON_TRASH}</button>
+        </div>
+      </div>`;
+  }).join("");
   return `
-    <div class="mobile-im-header wx-mob-header">
-      <div class="mobile-im-title">${tHtml("联系人")}</div>
+    <div class="mobile-im-header wx-mob-header mw-acc-head">
+      <div class="mobile-im-title">Akun <span class="mw-acc-count">${accs.length}</span></div>
       <div class="mobile-im-header-actions">
-        <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="${tHtml("快捷菜单")}" aria-label="${tHtml("快捷菜单")}">${ICON_PLUS}</button>
+        <button id="mw-acc-refresh" class="ghost-icon-btn" type="button" title="Muat ulang" aria-label="Muat ulang">${ICON_REFRESH}</button>
+        <button class="mw-add-btn" data-quick-add-provider="muse" type="button">+ Tambah</button>
       </div>
       ${renderMobileQuickMenu(state)}
     </div>
     <div class="mobile-search-bar wx-mob-search-bar">
       <span class="mobile-search-icon">${ICON_SEARCH}</span>
-      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索账号或群聊")}" value="${escapeHtml(mobileContactQuery)}" />
-      ${mobileContactQuery ? `<button id="mobile-contact-search-clear" class="mini-link-btn" type="button">${tHtml("清空")}</button>` : ""}
+      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="Cari akun atau tag" value="${escapeHtml(mobileContactQuery)}" />
+      ${mobileContactQuery ? `<button id="mobile-contact-search-clear" class="mini-link-btn" type="button">Hapus</button>` : ""}
     </div>
-    ${renderSponsorBannerStrip("mobile")}
     ${conflictsHtml}
     <div class="mobile-im-scroll">
-      <div class="qq-group-list">
-        ${groupsHtml}
-        ${providerSectionsHtml}
-        ${(void extSectionHtml, "") /* AI lain disembunyikan: Muse saja */}
+      <div class="mw-acc-page">
+        <div class="mw-acc-filter"><span>Semua akun ▾</span><span class="mw-acc-filter-r">% Sisa kuota</span></div>
+        ${cards || `<div class="mw-empty">${query ? "Tidak ada akun yang cocok." : "Belum ada akun. Ketuk + Tambah untuk masuk akun Muse."}</div>`}
+        ${best ? `<div class="mw-acc-foot"><span class="mw-acc-best">⚡ Akun terbaik: ${escapeHtml(localizeAccountAlias(best.alias))}</span><span class="mw-acc-vpn">● ${anyProxy ? "Proxy aktif" : "Tanpa VPN"}</span></div>` : ""}
       </div>
     </div>
   `;
 }
-
 
 function renderMobileGroupsTab(state: ManagerSnapshot): string {
   const cards = state.groupChats.map((g) => {
@@ -19388,6 +19235,7 @@ function render(): void {
             <div class="lg-blob lg-blob-2"></div>
             <div class="lg-blob lg-blob-3"></div>
           </div>
+          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">Plengerz</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
@@ -20409,6 +20257,14 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       await setModal({ kind: "cue-auth", providerId: pid, uuid: ext.id });
     }
   };
+
+  document.querySelector("#mw-theme-cycle")?.addEventListener("click", () => {
+    const ids = BOS_THEMES.map(([id]) => id);
+    const next = ids[(ids.indexOf(getBosTheme()) + 1) % ids.length];
+    setBosTheme(next);
+    render();
+  });
+  document.querySelector("#mw-acc-refresh")?.addEventListener("click", () => { render(); });
 
   document.querySelectorAll<HTMLElement>("[data-mobile-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
