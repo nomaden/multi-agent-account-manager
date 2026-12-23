@@ -8105,6 +8105,55 @@ function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord):
   return `<details class="bos-admin-panel"><summary><span class="bos-owner-dot-inline" aria-hidden="true"></span> ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>${escapeHtml(bosOwnerName())}</strong></div><div class="bos-admin-row"><span>${tHtml("指挥官")}</span><strong>${escapeHtml(commanderName)}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
 }
 
+
+// --- Ruang kerja grup Plengerz: papan tugas, notebook keputusan, arsip media WA,
+// kartu code/prompt, galeri. Semua lokal/derivasi pesan, tanpa unduh ulang. ---
+function bosNotebookKey(groupId: string): string { return `plengerz.notebook.${groupId}`; }
+function bosNotebookItems(groupId: string): string[] {
+  try { const v = JSON.parse(localStorage.getItem(bosNotebookKey(groupId)) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; }
+}
+function bosWorkspaceHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
+  const statusLabel: Record<string, string> = { queued: "Antre", sending: "Kerja", streaming: "Kerja", waiting_approval: "Butuh approval", needs_auth: "Butuh login", error: "Terhambat", done: "Selesai" };
+  const tasks = group.members.map((m, idx) => {
+    const meta = resolveMemberMeta(state, m);
+    const mine = group.messages.filter((x) => x.sender && sameAccountKey(x.sender, m));
+    const last = mine[mine.length - 1];
+    const active = mine.filter((x) => ["queued","sending","streaming","waiting_approval"].includes(x.status)).length;
+    return `<div class="bos-task-row" style="${bosMemberColorStyle(`${m.providerId}:${m.uuid}`, idx)}">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span class="bos-member-name">${escapeHtml(meta.alias)}</span><span class="bos-task-status">${escapeHtml(last ? (statusLabel[last.status] ?? last.status) : "Siap")}${active ? ` · ${active} aktif` : ""}</span></div>`;
+  }).join("");
+  const notes = bosNotebookItems(group.id);
+  const notesHtml = notes.length ? notes.map((n, i) => `<div class="bos-note-row"><span>${escapeHtml(n)}</span><button type="button" data-bos-note-del="${i}" data-bos-group="${escapeHtml(group.id)}" aria-label="Hapus catatan">×</button></div>`).join("") : `<div class="bos-empty">Belum ada keputusan tercatat.</div>`;
+  type Item = { kind: string; url: string; name: string; who: string };
+  const items: Item[] = [];
+  for (const msg of group.messages) {
+    const who = msg.role === "user" ? bosOwnerName() : resolveGroupMessageSenderName(state, msg);
+    for (const md of msg.media ?? []) if (md.url) items.push({ kind: String(md.kind || "file"), url: md.url, name: md.name || md.kind || "file", who });
+    for (const u of msg.content.match(/https?:\/\/[^\s<>"')]+/g) ?? []) items.push({ kind: "tautan", url: u, name: u.replace(/^https?:\/\//, "").slice(0, 60), who });
+  }
+  const gallery = items.filter((i) => i.kind === "image" || i.kind === "video").slice(-24).reverse().map((i) =>
+    i.kind === "image"
+      ? `<a class="bos-gal-item" href="${escapeHtml(i.url)}" target="_blank" rel="noreferrer"><img loading="lazy" src="${escapeHtml(i.url)}" alt="${escapeHtml(i.name)}"><span>${escapeHtml(i.who)}</span></a>`
+      : `<a class="bos-gal-item bos-gal-video" href="${escapeHtml(i.url)}" target="_blank" rel="noreferrer"><span class="bos-gal-play">▶</span><span>${escapeHtml(i.who)}</span></a>`).join("");
+  const archive = (["image","video","document","file","audio","tautan"] as const).map((k) => {
+    const list = items.filter((i) => i.kind === k || (k === "document" && i.kind === "file"));
+    if (!list.length) return "";
+    const label = { image: "Gambar", video: "Video", document: "Dokumen & file", file: "File", audio: "Audio", tautan: "Tautan" }[k];
+    return `<div class="bos-archive-group"><strong>${label} (${list.length})</strong>${list.slice(-30).reverse().map((i) => `<a href="${escapeHtml(i.url)}" target="_blank" rel="noreferrer">${escapeHtml(i.name)} <em>${escapeHtml(i.who)}</em></a>`).join("")}</div>`;
+  }).join("");
+  const codeCards = group.messages.filter((m) => m.content.includes("```") || /\bprompt\b/i.test(m.content)).slice(-20).reverse().map((m) => {
+    const who = m.role === "user" ? bosOwnerName() : resolveGroupMessageSenderName(state, m);
+    const snippet = m.content.replace(/```[a-z]*\n?/gi, "").replace(/\s+/g, " ").trim().slice(0, 110);
+    return `<div class="bos-code-card"><div><strong>${escapeHtml(who)}</strong><span>${escapeHtml(snippet)}</span></div><button type="button" data-copy-group-msg-id="${escapeHtml(m.id)}">Copy</button></div>`;
+  }).join("");
+  return `<details class="bos-workspace"><summary>🧭 Ruang Kerja · Tugas · Notebook · Arsip Media</summary><div class="bos-workspace-body">
+    <section><h4>Papan Tugas</h4>${tasks || `<div class="bos-empty">Belum ada anggota.</div>`}</section>
+    <section><h4>Notebook Keputusan</h4>${notesHtml}<div class="bos-note-add"><input data-bos-note-input="${escapeHtml(group.id)}" placeholder="Tulis keputusan OWNER…" maxlength="280"><button type="button" data-bos-note-add="${escapeHtml(group.id)}">Simpan</button></div></section>
+    <section><h4>Galeri</h4><div class="bos-gallery">${gallery || `<div class="bos-empty">Belum ada gambar/video.</div>`}</div></section>
+    <section><h4>Arsip Media, Dokumen & Tautan</h4>${archive || `<div class="bos-empty">Belum ada arsip.</div>`}</section>
+    <section><h4>Kartu Code & Prompt</h4>${codeCards || `<div class="bos-empty">Belum ada code/prompt.</div>`}</section>
+  </div></details>`;
+}
+
 function groupHasNeedsAuth(group: GroupChatRecord): boolean {
   return group.messages.some((m) => m.status === "needs_auth");
 }
@@ -18284,6 +18333,7 @@ function renderGroupMessagesHtml(
                 ${timeDividerHtml}
                 <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
                   <div class="group-msg-user-col">
+                    <div class="group-msg-head bos-owner-head"><span class="bos-owner-dot-inline" aria-hidden="true"></span><span class="group-msg-name bos-owner-name">${escapeHtml(bosOwnerName())}</span></div>
                     <div class="group-bubble user" ${bosSwipeAttr("group", msg.id, Boolean(msg.content.trim()), activeGroup.id)}>
                       ${targetSummary}
                       ${quotedRefHtml}
@@ -18857,6 +18907,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           : ""
       }
       ${bosGroupAdminPanelHtml(state, activeGroup)}
+      ${bosWorkspaceHtml(state, activeGroup)}
       ${bosPinnedBarHtml(state, activeGroup)}
       <div class="group-messages" data-chat-scroll-key="group:${escapeHtml(activeGroup.id)}">${msgsHtml}</div>
       <div class="group-composer ${!isMobile ? "wx-group-composer" : ""}">

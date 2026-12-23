@@ -17968,3 +17968,37 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
 }
 
 @media (max-width:820px){.group-msg.assistant .group-msg-name{color:var(--member-color,#111)!important;font-weight:700}}
+
+/* Plengerz ruang kerja grup + avatar tiap bubble (23 Des) */
+.group-msg.assistant .group-msg-avatar-btn{display:block!important;flex:none;width:36px;height:36px;border:0;background:transparent;padding:0}
+.group-msg.assistant .group-msg-avatar-btn .avatar{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px var(--member-border,#ddd)}
+.group-msg.user .chat-user-avatar{flex:none;width:36px;height:36px;border-radius:50%}
+.bos-owner-head{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:0 4px 4px}
+.bos-owner-name{color:#128c4a!important;font-weight:800}
+.bos-workspace{border-bottom:1px solid #eee;background:#fafafa;font-size:13.5px}
+.bos-workspace>summary{padding:9px 12px;cursor:pointer;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bos-workspace-body{padding:4px 12px 14px;display:grid;gap:14px;max-height:55vh;overflow-y:auto}
+.bos-workspace h4{margin:0 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#777}
+.bos-task-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--member-border,#eee);background:var(--member-soft,#fff);border-radius:14px;margin-bottom:6px}
+.bos-task-row .bos-member-name{color:var(--member-color,#111);font-weight:800;flex:1}
+.bos-task-status{font-size:12px;color:#555}
+.bos-note-row{display:flex;gap:8px;align-items:flex-start;background:#fffbe6;border:1px solid #f0df9a;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.bos-note-row span{flex:1}.bos-note-row button{border:0;background:none;font-size:16px;cursor:pointer}
+.bos-note-add{display:flex;gap:8px}.bos-note-add input{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:9px 13px}
+.bos-note-add button{border:0;border-radius:999px;background:#111;color:#fff;padding:9px 15px;font-weight:700;cursor:pointer}
+.bos-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bos-gal-item{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#eee;display:block;color:#fff;text-decoration:none}
+.bos-gal-item img{width:100%;height:100%;object-fit:cover;display:block}
+.bos-gal-item>span:last-child{position:absolute;left:5px;bottom:4px;font-size:10.5px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.bos-gal-video{display:grid;place-items:center;background:#222}.bos-gal-play{font-size:24px}
+.bos-archive-group{margin-bottom:9px}.bos-archive-group strong{display:block;margin-bottom:4px}
+.bos-archive-group a{display:block;padding:5px 0;color:#075eaa;text-decoration:none;word-break:break-all}
+.bos-archive-group em{color:#888;font-style:normal;font-size:11.5px}
+.bos-code-card{display:flex;gap:10px;align-items:center;background:#111827;color:#e5e7eb;border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.bos-code-card div{flex:1;min-width:0}.bos-code-card strong{display:block;color:#facc15}
+.bos-code-card span{display:block;font-family:ui-monospace,monospace;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bos-code-card button{border:0;border-radius:999px;background:#facc15;color:#111;font-weight:800;padding:7px 13px;cursor:pointer}
+.bos-empty{color:#999;font-size:12.5px}
+.md-code-block{border-radius:14px;overflow:hidden}
+.group-msg.user .bos-owner-avatar{display:grid!important;place-items:center;position:relative}
+.group-msg.user{align-items:flex-start}

@@ -179,6 +179,34 @@ export function initBosPanel(): void {
       if (target?.closest?.("#bos-owner-font-btn")) {
         ev.preventDefault();
         openBosPanel();
+        return;
+      }
+      const addBtn = target?.closest?.("[data-bos-note-add]") as HTMLElement | null;
+      if (addBtn) {
+        const gid = addBtn.dataset.bosNoteAdd || "";
+        const input = document.querySelector<HTMLInputElement>(`[data-bos-note-input="${CSS.escape(gid)}"]`);
+        const text = (input?.value || "").trim();
+        if (gid && text) {
+          const key = `plengerz.notebook.${gid}`;
+          let arr: string[] = [];
+          try { arr = JSON.parse(localStorage.getItem(key) || "[]"); } catch { arr = []; }
+          arr.push(text);
+          try { localStorage.setItem(key, JSON.stringify(arr.slice(-100))); } catch { /* abaikan */ }
+          window.dispatchEvent(new CustomEvent("plengerz-owner-updated"));
+        }
+        return;
+      }
+      const delBtn = target?.closest?.("[data-bos-note-del]") as HTMLElement | null;
+      if (delBtn) {
+        const gid = delBtn.dataset.bosGroup || "";
+        const idx = Number(delBtn.dataset.bosNoteDel);
+        const key = `plengerz.notebook.${gid}`;
+        try {
+          const arr = JSON.parse(localStorage.getItem(key) || "[]") as string[];
+          arr.splice(idx, 1);
+          localStorage.setItem(key, JSON.stringify(arr));
+        } catch { /* abaikan */ }
+        window.dispatchEvent(new CustomEvent("plengerz-owner-updated"));
       }
     }, true);
   }
