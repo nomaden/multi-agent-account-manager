@@ -155,13 +155,34 @@ button,input,textarea,select{font-size:calc(14px*var(--bos-font-scale))}
 `;
 
 let openBosPanelImpl: (() => void) | null = null;
+let bosDelegationBound = false;
 export function openBosPanel(): void {
   initBosPanel();
+  // Kalau sheet lama ada di DOM tapi impl hilang (render ulang aplikasi),
+  // bangun ulang supaya klik tidak pernah jadi no-op.
+  if (!openBosPanelImpl) {
+    document.getElementById("bos-sheet")?.remove();
+    document.getElementById("bos-backdrop")?.remove();
+    initBosPanel();
+  }
   openBosPanelImpl?.();
 }
 export function initBosPanel(): void {
   applyLook();
-  if (document.getElementById("bos-sheet")) return;
+  // Delegasi klik global, didaftarkan sekali: sel Font & OWNER di tab Saya
+  // tetap bisa diklik walau render ulang mengganti DOM / bindEvents gagal
+  // di tengah. Ini perbaikan "font ga bisa di klik" 23 Des.
+  if (!bosDelegationBound && typeof document !== "undefined") {
+    bosDelegationBound = true;
+    document.addEventListener("click", (ev) => {
+      const target = ev.target as HTMLElement | null;
+      if (target?.closest?.("#bos-owner-font-btn")) {
+        ev.preventDefault();
+        openBosPanel();
+      }
+    }, true);
+  }
+  if (document.getElementById("bos-sheet") && openBosPanelImpl) return;
   const style = document.createElement("style");
   style.textContent = CSS + LOOK_CSS;
   const backdrop = document.createElement("div");
@@ -268,7 +289,9 @@ export function initBosPanel(): void {
   // Entry point permanen ada di tab Saya (sel native renderMobileMeTab),
   // bukan FAB melayang yang bisa hilang ketimpa render ulang aplikasi.
   openBosPanelImpl = () => {
-    if (!sheet.isConnected) document.body.append(backdrop, sheet);
+    if (!backdrop.isConnected || !sheet.isConnected) document.body.append(backdrop, sheet);
+    sheet.style.display = "block";
+    backdrop.style.display = "block";
     render(); sheet.classList.add("open"); backdrop.classList.add("open");
   };
 }
