@@ -19,7 +19,8 @@ function load(): Identity[] {
 function save(v: Identity[]) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* abaikan */ } }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
-const CSS = `
+// Nama PANEL_CSS, bukan CSS: konstanta CSS menutupi global CSS.escape (TS2339).
+const PANEL_CSS = `
 #bos-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.38);opacity:0;pointer-events:none;transition:opacity .22s}
 #bos-backdrop.open{opacity:1;pointer-events:auto}
 #bos-sheet{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:480px;margin:0 auto;max-height:min(78vh,640px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--surface,#fff);color:var(--text-main,#111827);border:1px solid var(--border,#e6ebf2);border-radius:24px;padding:10px 18px 18px;box-shadow:0 18px 48px rgba(15,23,42,.28);font:14px/1.5 -apple-system,system-ui,sans-serif;transform:translateY(calc(100% + 24px));transition:transform .26s cubic-bezier(.32,.72,.24,1)}
@@ -177,7 +178,9 @@ export function openBosPanel(): void {
       document.getElementById("bos-backdrop")?.remove();
       initBosPanel();
       bosPanelOpenedAt = Date.now();
-      openBosPanelImpl?.();
+      // Cast: TS menahan narrowing null dari assignment di atas (TS2349 never),
+      // padahal initBosPanel() baru saja mengisi impl-nya.
+      (openBosPanelImpl as (() => void) | null)?.();
     } catch { /* abaikan */ }
   }
 }
@@ -242,7 +245,7 @@ export function initBosPanel(): void {
   try { applyLook(); } catch { /* localStorage gagal tidak boleh memblokir panel */ }
   if (document.getElementById("bos-sheet") && openBosPanelImpl) return;
   const style = document.createElement("style");
-  style.textContent = CSS + LOOK_CSS;
+  style.textContent = PANEL_CSS + LOOK_CSS;
   const backdrop = document.createElement("div");
   backdrop.id = "bos-backdrop";
   const sheet = document.createElement("div");
