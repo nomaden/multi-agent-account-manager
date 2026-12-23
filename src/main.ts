@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { escapeHtml, getLanguage, setLanguage, t, tBackend, tHtml } from "./i18n";
-import { initBosPanel } from "./bos-panel";
+import { getBosFontSummary, initBosPanel, openBosPanel } from "./bos-panel";
 
 function localizeProviderName(prov: Pick<ProviderInfo, "name"> | null | undefined): string {
   const raw = prov?.name ?? "";
@@ -15743,6 +15743,15 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             <span class="me-cell-val">${themeLabel(themeMode)}</span>
             <span class="me-cell-arrow">›</span>
           </button>
+          <button id="bos-owner-font-btn" class="me-cell" type="button">
+            <span class="me-cell-icon" style="color:#25d366;font-weight:800">Aa</span>
+            <span class="me-cell-main">
+              <span class="me-cell-label">Pengaturan Font &amp; OWNER</span>
+              <span class="me-cell-sub">Ukuran font, jenis font Sistem, profil OWNER</span>
+            </span>
+            <span class="me-cell-val">${escapeHtml(getBosFontSummary())}</span>
+            <span class="me-cell-arrow">›</span>
+          </button>
           <button id="check-update-btn" class="me-cell" type="button">
             <span class="me-cell-icon">${ICON_UPDATE}</span>
             <span class="me-cell-main">
@@ -23486,6 +23495,10 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector("#theme-toggle-btn")?.addEventListener("click", () => {
     cycleThemeMode();
+  });
+
+  document.querySelector("#bos-owner-font-btn")?.addEventListener("click", () => {
+    openBosPanel();
   });
 
   async function openSettingsModal(initialTab: SettingsTab = "general"): Promise<void> {

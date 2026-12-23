@@ -20,8 +20,6 @@ function save(v: Identity[]) { try { localStorage.setItem(KEY, JSON.stringify(v)
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
 const CSS = `
-#bos-fab{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:block!important;visibility:visible!important;opacity:1!important;border:1px solid #b7e4c7;border-radius:999px;padding:9px 16px;background:#dcf8c6;color:#075e54;font:700 13.5px -apple-system,system-ui,sans-serif;box-shadow:0 6px 18px rgba(7,94,84,.18);cursor:pointer}
-#bos-fab:active{transform:scale(.96)}
 #bos-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.38);opacity:0;pointer-events:none;transition:opacity .22s}
 #bos-backdrop.open{opacity:1;pointer-events:auto}
 #bos-sheet{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:480px;margin:0 auto;max-height:min(78vh,640px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--surface,#fff);color:var(--text-main,#111827);border:1px solid var(--border,#e6ebf2);border-radius:24px;padding:10px 18px 18px;box-shadow:0 18px 48px rgba(15,23,42,.28);font:14px/1.5 -apple-system,system-ui,sans-serif;transform:translateY(calc(100% + 24px));transition:transform .26s cubic-bezier(.32,.72,.24,1)}
@@ -72,6 +70,10 @@ function getFontFamily(): string {
   const v = localStorage.getItem(FONT_FAMILY_KEY);
   return FONT_FAMILIES.some(([id]) => id === v) ? (v as string) : "bawaan";
 }
+export function getBosFontSummary(): string {
+  const label = FONT_FAMILIES.find(([id]) => id === getFontFamily())?.[1] ?? "Sistem";
+  return `${label} · ${getFontScale()}%`;
+}
 function applyLook(): void {
   document.documentElement.dataset.bosTheme = getTheme();
   document.documentElement.style.setProperty("--bos-font-scale", String(getFontScale() / 100));
@@ -113,7 +115,7 @@ const LOOK_CSS = `
 :root[data-bos-theme="navy"]{--rail-bg:#0b1730;--list-bg:#10203f;--stage-bg:#0a1428;--surface:#10203f;--bg:#0a1428;--bg-soft:#0b1730;--card-bg:#14294f;--panel-bg:#0a1428;--border:#1f3866;--border-strong:#2c4a80;--text-main:#eef4ff;--text:#eef4ff;--text-sub:#a9bede;--text-muted:#7189ad;--primary:#f5b921;--primary-soft:rgba(245,185,33,.16);--card-active:#1a3464;--card-active-border:#f5b921;--warn-bg:#3a2f14;--warn-border:#6b5518;--warn-text:#f5d67b}
 body{font-family:var(--bos-font-family,-apple-system,system-ui,"Segoe UI",sans-serif)}
 button,input,textarea,select{font-family:var(--bos-font-family,-apple-system,system-ui,"Segoe UI",sans-serif)}
-#bos-sheet,#bos-fab{font-family:var(--bos-font-family,-apple-system,system-ui,"Segoe UI",sans-serif)}
+#bos-sheet{font-family:var(--bos-font-family,-apple-system,system-ui,"Segoe UI",sans-serif)}
 .wx-chat-name,.wx-contact-name{font-size:calc(15px*var(--bos-font-scale))!important}
 .wx-chat-preview,.wx-contact-sub,.wx-group-title{font-size:calc(12.5px*var(--bos-font-scale))!important}
 .wx-mobile-title,.wx-header-title{font-size:calc(20px*var(--bos-font-scale))!important}
@@ -152,15 +154,16 @@ button,input,textarea,select{font-size:calc(14px*var(--bos-font-scale))}
 #bos-sheet .swatch.on{border-color:#25d366;box-shadow:0 0 0 2px rgba(37,211,102,.35)}
 `;
 
+let openBosPanelImpl: (() => void) | null = null;
+export function openBosPanel(): void {
+  initBosPanel();
+  openBosPanelImpl?.();
+}
 export function initBosPanel(): void {
   applyLook();
-  if (document.getElementById("bos-fab")) return;
+  if (document.getElementById("bos-sheet")) return;
   const style = document.createElement("style");
   style.textContent = CSS + LOOK_CSS;
-  const fab = document.createElement("button");
-  fab.id = "bos-fab";
-  fab.type = "button";
-  fab.textContent = "● OWNER · Font"; fab.setAttribute("aria-label","Panel OWNER, pengaturan font");
   const backdrop = document.createElement("div");
   backdrop.id = "bos-backdrop";
   const sheet = document.createElement("div");
@@ -259,13 +262,13 @@ export function initBosPanel(): void {
     sheet.querySelector("#bos-add")?.addEventListener("click", add);
     sheet.querySelector<HTMLInputElement>("#bos-name")?.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
   };
-  fab.addEventListener("click", () => { render(); sheet.classList.add("open"); backdrop.classList.add("open"); });
   backdrop.addEventListener("click", close);
   document.head.append(style);
-  document.body.append(fab, backdrop, sheet);
-  // Render ulang aplikasi kadang membersihkan body: pasang lagi tombol OWNER
-  // supaya pengaturan font selalu bisa ditemukan dari home.
-  const ensure = () => { if (!fab.isConnected) document.body.append(fab, backdrop, sheet); };
-  setInterval(ensure, 1000);
-  try { new MutationObserver(ensure).observe(document.body, { childList: true }); } catch { /* abaikan */ }
+  document.body.append(backdrop, sheet);
+  // Entry point permanen ada di tab Saya (sel native renderMobileMeTab),
+  // bukan FAB melayang yang bisa hilang ketimpa render ulang aplikasi.
+  openBosPanelImpl = () => {
+    if (!sheet.isConnected) document.body.append(backdrop, sheet);
+    render(); sheet.classList.add("open"); backdrop.classList.add("open");
+  };
 }
