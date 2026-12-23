@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { escapeHtml, getLanguage, setLanguage, t, tBackend, tHtml } from "./i18n";
-import { getBosFontSummary, initBosPanel, openBosPanel } from "./bos-panel";
+import { BOS_THEMES, getBosFontSummary, getBosTheme, initBosPanel, openBosPanel } from "./bos-panel";
 
 function localizeProviderName(prov: Pick<ProviderInfo, "name"> | null | undefined): string {
   const raw = prov?.name ?? "";
@@ -2746,7 +2746,7 @@ let optimisticSwitching: AccountKey | null = null;
 let busy = false;
 let viewMode: "provider" | "groups" = "provider";
 let mobileGroupListOpen = false;
-type MobileTab = "messages" | "contacts" | "me";
+type MobileTab = "contacts" | "messages" | "groups" | "skills" | "tasks" | "me";
 let mobileTab: MobileTab = "messages";
 let mobileQuickMenuOpen = false;
 let mobileContactQuery = "";
@@ -15601,6 +15601,80 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
   `;
 }
 
+
+function renderMobileGroupsTab(state: ManagerSnapshot): string {
+  const cards = state.groupChats.map((g) => {
+    const names = g.members.map((m) => resolveMemberMeta(state, m).alias).filter(Boolean);
+    const stack = g.members.slice(0, 3).map((m) => {
+      const meta = resolveMemberMeta(state, m);
+      return renderMemberAvatarNode(state, meta.acc, meta.alias || "Anggota", "group-mini-avatar", meta.ext?.kind);
+    }).join("");
+    const last = g.messages[g.messages.length - 1];
+    const preview = last?.content ? last.content.slice(0, 90) : `${g.members.length} anggota · ketuk untuk buka grup chat`;
+    return `
+      <div class="mw-group-card" data-select-group-id="${escapeHtml(g.id)}">
+        <div class="mw-group-top"><div class="group-avatar-stack">${stack || `<div class="avatar custom group-mini-avatar">G</div>`}</div></div>
+        <div class="mw-group-body">
+          <div class="mw-group-name">${escapeHtml(g.name)}</div>
+          <div class="mw-group-sub">${escapeHtml(names.join(", ") || "Grup chat antar bot")}</div>
+          <div class="mw-group-preview">${escapeHtml(preview)}</div>
+          <button class="mw-atur-btn" data-edit-group-id="${escapeHtml(g.id)}" type="button">Atur</button>
+        </div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="mobile-im-header wx-mob-header">
+      <div class="mobile-im-title">Smart Group</div>
+      <div class="mobile-im-header-actions"><button id="create-group-btn" class="mw-add-btn" type="button">Buat grup</button></div>
+    </div>
+    <div class="mobile-im-scroll"><div class="mw-page">
+      ${cards || `<div class="mw-empty">Belum ada grup. Ketuk Buat grup untuk mulai grup chat antar bot.</div>`}
+    </div></div>`;
+}
+
+function renderMobileSkillsTab(state: ManagerSnapshot): string {
+  return `
+    <div class="mobile-im-header wx-mob-header"><div class="mobile-im-title">Koleksi</div></div>
+    <div class="mobile-im-scroll"><div class="mw-page">
+      <div class="mw-chips"><span class="mw-chip on">Prompt cepat</span><span class="mw-chip">Notebook</span><span class="mw-chip">Broadcast</span></div>
+      <p class="mw-note">Koleksi Plengerz memakai fitur yang benar-benar ada di aplikasi ini, bukan katalog premium.</p>
+      <button id="open-prompt-templates-btn" class="mw-skill-card" type="button">
+        <span class="mw-skill-title">Prompt cepat</span>
+        <span class="mw-skill-sub">${(state.promptTemplates ?? []).length} template · panggil dengan / di chat</span>
+        <span class="mw-skill-cta">Buka</span>
+      </button>
+      <button id="open-notes-mobile-btn" class="mw-skill-card alt" type="button">
+        <span class="mw-skill-title">Notebook</span>
+        <span class="mw-skill-sub">${(state.notes ?? []).length} catatan · keputusan dan kutipan bot</span>
+        <span class="mw-skill-cta">Buka</span>
+      </button>
+      <button class="mw-skill-card alt2" type="button" data-open-broadcast-settings>
+        <span class="mw-skill-title">Broadcast</span>
+        <span class="mw-skill-sub">Kirim satu pesan ke akun Muse yang login</span>
+        <span class="mw-skill-cta">Buka</span>
+      </button>
+    </div></div>`;
+}
+
+function renderMobileTasksTab(state: ManagerSnapshot): string {
+  const rows: Array<[string, string]> = [];
+  for (const g of state.groupChats) {
+    const streaming = g.messages.some((m) => m.status === "queued" || m.status === "sending" || m.status === "streaming");
+    rows.push([g.name, streaming ? "sedang bekerja…" : groupHasNeedsAuth(g) ? "butuh approval / login ulang" : "siap, menunggu tugas"]);
+  }
+  for (const a of state.accounts.filter((x) => x.providerId === "muse")) {
+    rows.push([a.alias, a.authState === "authenticated" ? `siap${a.quotaText ? ` · ${a.quotaText}` : ""}` : "butuh login ulang"]);
+  }
+  const working = rows.filter(([, st]) => st.includes("bekerja")).length;
+  const pct = rows.length ? Math.round((working / rows.length) * 100) : 0;
+  return `
+    <div class="mobile-im-header wx-mob-header"><div class="mobile-im-title">Tugas</div></div>
+    <div class="mobile-im-scroll"><div class="mw-page">
+      <div class="mw-progress"><i style="width:${pct}%"></i></div>
+      ${rows.map(([n, st]) => `<div class="mw-task-row"><strong>${escapeHtml(n)}:</strong><span>${escapeHtml(st)}</span></div>`).join("") || `<div class="mw-empty">Belum ada bot. Tambah akun Muse dulu di tab Akun.</div>`}
+    </div></div>`;
+}
+
 function renderMobileMeTab(state: ManagerSnapshot): string {
   const hasUpdate = Boolean(updateState.result?.hasUpdate);
   const supportsPool = supportsAccountProxy(state.platform);
@@ -15609,7 +15683,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
 
   return `
     <div class="mobile-im-header wx-mob-header">
-      <div class="mobile-im-title">${tHtml("我")}</div>
+      <div class="mobile-im-title">Pengaturan</div>
     </div>
     <div class="mobile-im-scroll">
       <div class="me-scroll-content">
@@ -15774,7 +15848,20 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
 
         ${renderMobileWelfareEntry()}
 
-        <div class="me-section-title">${tHtml("偏好与系统")}</div>
+        
+        <div class="me-section-title">Tema · palet warna</div>
+        <div class="me-section mw-theme-section">
+          <div class="mw-theme-grid">
+            ${BOS_THEMES.map(([id, label, pal]) => `
+              <button class="mw-theme-swatch ${id} ${getBosTheme() === id ? "on" : ""}" data-bos-theme-pick="${id}" type="button" aria-pressed="${getBosTheme() === id}">
+                <span class="mw-theme-dots"><i></i><i></i><i></i></span>
+                <strong>${label}</strong><small>${pal}</small>
+              </button>`).join("")}
+          </div>
+          <p class="mw-note">Ketuk palet untuk ganti seluruh tampilan. Pilihan tersimpan di HP ini.</p>
+        </div>
+
+<div class="me-section-title">${tHtml("偏好与系统")}</div>
         <div class="me-section">
           <button id="settings-btn" class="me-cell" type="button">
             <span class="me-cell-icon">${ICON_SETTINGS}</span>
@@ -19285,9 +19372,15 @@ function render(): void {
       const mobileBodyHtml =
         mobileTab === "messages"
           ? renderMobileMessagesTab(snapshot)
-          : mobileTab === "me"
-            ? renderMobileMeTab(snapshot)
-            : renderMobileContactsTab(snapshot);
+          : mobileTab === "groups"
+            ? renderMobileGroupsTab(snapshot)
+            : mobileTab === "skills"
+              ? renderMobileSkillsTab(snapshot)
+              : mobileTab === "tasks"
+                ? renderMobileTasksTab(snapshot)
+                : mobileTab === "me"
+                  ? renderMobileMeTab(snapshot)
+                  : renderMobileContactsTab(snapshot);
       root.innerHTML = `
         <div class="mobile-shell mobile-im-shell wx-mobile">
           <div class="lg-blobs lg-blobs-mobile" aria-hidden="true">
@@ -19296,18 +19389,24 @@ function render(): void {
             <div class="lg-blob lg-blob-3"></div>
           </div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
-          <nav class="mobile-bottom-nav" data-lg-lens-axis="x" aria-label="${tHtml("主导航")}">
-            <button class="mobile-nav-item ${mobileTab === "messages" ? "active" : ""}" data-mobile-tab="messages" type="button">
-              <span class="mobile-nav-icon">${ICON_CHAT_BUBBLE}${unreadTotal > 0 ? renderUnreadBadgeHtml(unreadTotal, "wx-unread-badge mobile-nav-badge") : anyGroupNeedsAuth ? `<span class="warn-dot" aria-hidden="true"></span>` : ""}</span>
-              <span class="mobile-nav-label">${tHtml("消息")}</span>
-            </button>
+          <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
-              <span class="mobile-nav-icon">${ICON_CONTACTS}</span>
-              <span class="mobile-nav-label">${tHtml("联系人")}</span>
+              <span class="mobile-nav-icon">${ICON_CONTACTS}</span><span class="mobile-nav-label">Akun</span>
+            </button>
+            <button class="mobile-nav-item ${mobileTab === "messages" ? "active" : ""}" data-mobile-tab="messages" type="button">
+              <span class="mobile-nav-icon">${ICON_CHAT_BUBBLE}${unreadTotal > 0 ? renderUnreadBadgeHtml(unreadTotal, "wx-unread-badge mobile-nav-badge") : anyGroupNeedsAuth ? `<span class="warn-dot" aria-hidden="true"></span>` : ""}</span><span class="mobile-nav-label">Chat</span>
+            </button>
+            <button class="mobile-nav-item ${mobileTab === "groups" ? "active" : ""}" data-mobile-tab="groups" type="button">
+              <span class="mobile-nav-icon">${ICON_GROUP}</span><span class="mobile-nav-label">Grup</span>
+            </button>
+            <button class="mobile-nav-item ${mobileTab === "skills" ? "active" : ""}" data-mobile-tab="skills" type="button">
+              <span class="mobile-nav-icon">${ICON_TEMPLATE}</span><span class="mobile-nav-label">Skills</span>
+            </button>
+            <button class="mobile-nav-item ${mobileTab === "tasks" ? "active" : ""}" data-mobile-tab="tasks" type="button">
+              <span class="mobile-nav-icon">${ICON_DASHBOARD}</span><span class="mobile-nav-label">Tugas</span>
             </button>
             <button class="mobile-nav-item ${mobileTab === "me" ? "active" : ""}" data-mobile-tab="me" type="button">
-              <span class="mobile-nav-icon">${ICON_ME}${hasAppUpdate ? `<span class="update-dot" aria-hidden="true"></span>` : ""}</span>
-              <span class="mobile-nav-label">${tHtml("我")}</span>
+              <span class="mobile-nav-icon">${ICON_SETTINGS}${hasAppUpdate ? `<span class="update-dot" aria-hidden="true"></span>` : ""}</span><span class="mobile-nav-label">Setelan</span>
             </button>
           </nav>
           ${renderDesktopNoticeToast(snapshot)}
