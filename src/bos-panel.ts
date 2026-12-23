@@ -194,6 +194,15 @@ button,input,textarea,select{font-size:calc(12.5px*var(--bos-font-scale))}
 let openBosPanelImpl: (() => void) | null = null;
 let bosDelegationBound = false;
 let bosPanelOpenedAt = 0;
+function showBosPanelError(err: unknown): void {
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error("[bos-panel] gagal membuka panel:", err);
+  const toast = document.createElement("div");
+  toast.textContent = `Panel OWNER gagal dibuka: ${msg}`;
+  toast.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:#7f1d1d;color:#fff;padding:12px 14px;border-radius:14px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.35)";
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 6000);
+}
 export function openBosPanel(): void {
   try {
     initBosPanel();
@@ -204,20 +213,21 @@ export function openBosPanel(): void {
       document.getElementById("bos-backdrop")?.remove();
       initBosPanel();
     }
+    if (!openBosPanelImpl) throw new Error("panel belum terinisialisasi");
+    openBosPanelImpl();
     bosPanelOpenedAt = Date.now();
-    openBosPanelImpl?.();
-  } catch {
+  } catch (err) {
     // Jalur terakhir: buang sheet lama, bangun ulang dari nol, buka lagi.
     try {
       openBosPanelImpl = null;
       document.getElementById("bos-sheet")?.remove();
       document.getElementById("bos-backdrop")?.remove();
       initBosPanel();
+      const impl = openBosPanelImpl as (() => void) | null;
+      if (!impl) throw new Error("panel gagal dibangun ulang");
+      impl();
       bosPanelOpenedAt = Date.now();
-      // Cast: TS menahan narrowing null dari assignment di atas (TS2349 never),
-      // padahal initBosPanel() baru saja mengisi impl-nya.
-      (openBosPanelImpl as (() => void) | null)?.();
-    } catch { /* abaikan */ }
+    } catch (err2) { showBosPanelError(err2); }
   }
 }
 // Delegasi klik global. Didaftarkan saat modul diimpor (lihat bawah), BUKAN
@@ -400,5 +410,6 @@ export function initBosPanel(): void {
     sheet.style.cssText += ";display:block;visibility:visible;opacity:1;transform:none;pointer-events:auto;z-index:2147483647";
     backdrop.style.cssText += ";display:block;visibility:visible;opacity:1;pointer-events:auto;z-index:2147483646";
     sheet.classList.add("open"); backdrop.classList.add("open");
+    if (sheet.getBoundingClientRect().height === 0) throw new Error("panel terbuka tapi tidak terlihat");
   };
 }
