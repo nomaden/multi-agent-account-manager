@@ -18640,3 +18640,24 @@ html,body,#app{height:100dvh}
 /* Sel Font & OWNER jelas bisa diketuk */
 #bos-owner-font-btn{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #bos-owner-font-btn:active{background:var(--bg-soft)!important}
+
+/* === PlongoZ v0.9.20 (instruksi Bos 25 Des 2026) === */
+/* Pill Ruang Kerja/Tugas/Notebook/Arsip: kecil, utuh, tidak kepotong */
+.bos-workspace>summary.bos-pill-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;white-space:normal;overflow:visible;text-overflow:clip;padding:7px 10px}
+.bos-pill{display:inline-flex;align-items:center;white-space:nowrap;flex:none;font-size:11px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+/* Composer: safe-area sekali saja (padding), margin dobel dibuang;
+   sticky di atas nav, keyboard terbuka nav sembunyi (aturan lama) */
+.mobile-shell .group-composer,.wx-mobile .group-composer{margin-bottom:0!important;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+:root.ios-kb-open .mobile-shell .group-composer,:root.ios-kb-open .wx-mobile .group-composer{padding-bottom:8px!important}
+/* Tema palet mengubah seluruh tampilan: latar html/body/stage ikut tema */
+html,body{background:var(--frame,#0b4a3a)}
+:root[data-bos-theme] body,:root[data-bos-theme] #app{background:var(--frame)}
+:root[data-bos-theme] .group-chat-stage,:root[data-bos-theme] .cue-direct-stage,:root[data-bos-theme] .mobile-im-body{background:var(--panel)!important}
+:root[data-bos-theme] .group-messages{background:var(--panel)}
+:root[data-bos-theme] .bos-pill{background:var(--surface);color:var(--text-main);border-color:var(--border)}
+/* Mention utuh di semua permukaan bubble */
+.mention,.bos-mention,.group-mention-tag{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+/* Glitch scroll hilang: tanpa content-visibility/contain di daftar pesan */
+.group-messages,.mobile-im-scroll,.me-scroll{overflow-anchor:none!important;overscroll-behavior:contain}
+.group-messages *{content-visibility:visible!important}
+.group-msg,.group-bubble{contain:none!important}

@@ -258,7 +258,7 @@ function bindBosDelegation(): void {
         const t = (ev as TouchEvent).changedTouches[0];
         // Guard scroll: jari bergerak >12px atau tekan lama = scroll, bukan tap.
         if (!t || Math.hypot(t.clientX - downX, t.clientY - downY) > 12) return;
-        if (touchDownAt && Date.now() - touchDownAt > 700) return;
+        if (touchDownAt && Date.now() - touchDownAt > 1500) return; // tap lambat tetap buka, scroll ditolak jarak
       }
       ev.preventDefault();
       openBosPanel();

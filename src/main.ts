@@ -8113,7 +8113,7 @@ function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord):
     const isCmd = commander ? sameAccountKey(m, commander) : false;
     return `<span class="bos-admin-member" style="${bosMemberColorStyle(`${m.providerId}:${m.uuid}`, idx)}">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span class="bos-member-name">${escapeHtml(meta.alias)}</span>${isCmd ? `<em>${tHtml("指挥官")}</em>` : ""}</span>`;
   }).join("");
-  return `<details class="bos-admin-panel"><summary><span class="bos-owner-dot-inline" aria-hidden="true"></span> ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>${escapeHtml(bosOwnerName())}</strong></div><div class="bos-admin-row"><span>${tHtml("指挥官")}</span><strong>${escapeHtml(commanderName)}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
+  return `<details class="bos-admin-panel"><summary><span class="bos-owner-dot-inline" aria-hidden="true"></span> ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>${escapeHtml(bosOwnerName())}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
 }
 
 
@@ -8156,7 +8156,7 @@ function bosWorkspaceHtml(state: ManagerSnapshot, group: GroupChatRecord): strin
     const snippet = m.content.replace(/```[a-z]*\n?/gi, "").replace(/\s+/g, " ").trim().slice(0, 110);
     return `<div class="bos-code-card"><div><strong>${escapeHtml(who)}</strong><span>${escapeHtml(snippet)}</span></div><button type="button" data-copy-group-msg-id="${escapeHtml(m.id)}">Copy</button></div>`;
   }).join("");
-  return `<details class="bos-workspace"><summary>🧭 Ruang Kerja · Tugas · Notebook · Arsip Media</summary><div class="bos-workspace-body">
+  return `<details class="bos-workspace"><summary class="bos-pill-row"><span class="bos-pill">🧭 Ruang Kerja</span><span class="bos-pill">Tugas</span><span class="bos-pill">Notebook</span><span class="bos-pill">Arsip</span></summary><div class="bos-workspace-body">
     <section><h4>Papan Tugas</h4>${tasks || `<div class="bos-empty">Belum ada anggota.</div>`}</section>
     <section><h4>Notebook Keputusan</h4>${notesHtml}<div class="bos-note-add"><input data-bos-note-input="${escapeHtml(group.id)}" placeholder="Tulis keputusan OWNER…" maxlength="280"><button type="button" data-bos-note-add="${escapeHtml(group.id)}">Simpan</button></div></section>
     <section><h4>Galeri</h4><div class="bos-gallery">${gallery || `<div class="bos-empty">Belum ada gambar/video.</div>`}</div></section>
@@ -15509,7 +15509,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
         ${renderMobileWelfareEntry()}
 
         
-        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.19</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
+        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.20</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
         <div class="me-section-title">Tema · palet warna</div>
         <div class="me-section mw-theme-section">
           <div class="mw-theme-grid">
@@ -18545,9 +18545,9 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               const labelKey = `${meta.providerShort}::${meta.alias}`;
               const hasDuplicate = (commanderLabelCounts.get(labelKey) ?? 0) > 1;
               const label = hasDuplicate
-                ? `[${meta.providerShort}] ${meta.alias} (${m.uuid.slice(0, 6)})`
-                : `[${meta.providerShort}] ${meta.alias}`;
-              return `<option value="${escapeHtml(val)}" ${selected ? "selected" : ""}>${tHtml("指挥官：{0}", escapeHtml(label))}</option>`;
+                ? `${meta.alias} (${m.uuid.slice(0, 6)})`
+                : `${meta.alias}`;
+              return `<option value="${escapeHtml(val)}" ${selected ? "selected" : ""}>${escapeHtml(label)}</option>`;
             })
             .join("")}
         </select>`
@@ -19050,7 +19050,7 @@ function render(): void {
             <div class="lg-blob lg-blob-2"></div>
             <div class="lg-blob lg-blob-3"></div>
           </div>
-          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.19 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
+          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.20 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
