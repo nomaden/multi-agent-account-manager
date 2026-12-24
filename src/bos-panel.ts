@@ -239,7 +239,12 @@ function bindBosDelegation(): void {
   bosDelegationBound = true;
   let downX = 0;
   let downY = 0;
+  let touchDownAt = 0;
   document.addEventListener("pointerdown", (ev) => { downX = ev.clientX; downY = ev.clientY; }, true);
+  document.addEventListener("touchstart", (ev) => {
+    const t = ev.touches[0];
+    if (t) { downX = t.clientX; downY = t.clientY; touchDownAt = Date.now(); }
+  }, { capture: true, passive: true });
   const onTap = (ev: Event) => {
     const target = ev.target as HTMLElement | null;
     if (target?.closest?.("#bos-owner-font-btn,[data-bos-open-font]")) {
@@ -248,6 +253,12 @@ function bindBosDelegation(): void {
       if (ev.type === "pointerup") {
         const pe = ev as PointerEvent;
         if (Math.hypot(pe.clientX - downX, pe.clientY - downY) > 12) return; // scroll, bukan tap
+      }
+      if (ev.type === "touchend") {
+        const t = (ev as TouchEvent).changedTouches[0];
+        // Guard scroll: jari bergerak >12px atau tekan lama = scroll, bukan tap.
+        if (!t || Math.hypot(t.clientX - downX, t.clientY - downY) > 12) return;
+        if (touchDownAt && Date.now() - touchDownAt > 700) return;
       }
       ev.preventDefault();
       openBosPanel();
@@ -316,7 +327,7 @@ export function initBosPanel(): void {
         <span class="ownerava">${getOwnerAvatar() ? `<img src="${esc(getOwnerAvatar())}" alt="">` : esc((getOwnerName()[0] || "O").toUpperCase())}<span class="dot"></span></span>
         <span class="ownerfields">
           <input type="text" id="bos-owner-name" value="${esc(getOwnerName())}" maxlength="24" aria-label="Nama OWNER" autocomplete="off">
-          <label class="uploadbtn">🖼 Upload avatar<input type="file" id="bos-owner-avatar" accept="image/*" hidden></label>
+          <label class="uploadbtn">🖼 Upload avatar (privat di HP ini)<input type="file" id="bos-owner-avatar" accept="image/*" hidden></label>
         </span>
       </div>
       <h4>Warna bubble OWNER</h4>
