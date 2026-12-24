@@ -18579,3 +18579,43 @@ html,body,#app{height:100dvh}
 .mobile-shell .group-chat-input,.wx-mobile .group-chat-input{touch-action:manipulation;caret-color:var(--accent)}
 .mobile-shell img,.wx-mobile img{content-visibility:auto}
 @media (prefers-reduced-motion:reduce){.mobile-shell *,.wx-mobile *{scroll-behavior:auto!important}}
+
+/* === PlongoZ paket sekali jalan 24 Des 2026 ===
+   Tema palet benar-benar diterapkan: token shell/panel/card/ink
+   mengikuti variabel tema Bos (--frame/--list-bg/--surface/--text-main)
+   dari bos-panel, bukan hardcode hijau tua. */
+:root[data-bos-theme]{--shell:var(--frame);--shell-active:var(--frame-2);--panel:var(--list-bg);--card:var(--surface);--ink:var(--text-main);--muted:var(--text-sub);--line:var(--border);--accent:var(--primary)}
+.mobile-shell,.wx-mobile{background:var(--shell)!important;color:var(--ink)}
+.mw-brandbar,.mobile-im-header,.wx-mob-header{background:var(--shell)!important;color:#fff!important}
+.mobile-im-title,.mw-brand-name{color:#fff!important;min-width:0;overflow-wrap:anywhere}
+.mobile-im-body{background:var(--panel)!important}
+.mobile-bottom-nav{background:var(--shell)!important;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))!important}
+.mobile-nav-item{min-height:36px!important;padding:2px 1px!important;color:rgba(255,255,255,.78)!important}
+.mobile-nav-item svg,.mobile-nav-icon{width:15px!important;height:15px!important}
+.mobile-nav-label{font-size:calc(8px*var(--bos-font-scale,1))!important}
+.mobile-nav-item.active{background:var(--shell-active)!important;color:#fff!important}
+.mobile-nav-item.active .mobile-nav-icon,.mobile-nav-item.active svg{color:var(--accent)!important}
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active{background:var(--shell-active)!important;color:#fff!important}
+/* Pengaturan: header kontras, kartu tidak kepotong lengkung aneh */
+.me-section,.mw-theme-section{border-radius:12px!important;overflow:hidden}
+.mw-theme-swatch{position:relative;min-height:32px!important;padding:3px!important}
+.mw-theme-swatch.on{outline:2px solid var(--primary)!important;outline-offset:-2px}
+.mw-theme-swatch.on::after{content:"✓";position:absolute;top:2px;right:6px;font-weight:800;color:var(--primary)}
+.me-cell{min-height:44px!important}
+.me-cell-icon{width:26px!important;height:26px!important;font-size:13px!important;flex:none}
+/* Mention/header/admin tidak terpotong */
+.bos-admin-panel summary{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35;padding:6px 10px!important;font-size:12px!important}
+.bos-admin-member{padding:2px 7px 2px 2px!important;font-size:11.5px!important;max-width:100%}
+.bos-member-name{overflow-wrap:anywhere}
+.group-msg-text,.group-bubble{overflow-wrap:anywhere;word-break:break-word}
+.workflow-mode-btn,.workflow-hop-btn,.bos-extra-btn,.bos-reaction-chip{min-height:24px!important;padding:2px 8px!important;font-size:11.5px!important}
+.workflow-commander-select{max-width:46vw!important;min-height:26px!important;font-size:11.5px!important}
+/* Composer tidak tertutup Relay/nav: sticky di atas nav, relay ringkas */
+.mobile-shell .group-composer,.wx-mobile .group-composer{position:sticky!important;bottom:0!important;z-index:30!important;background:var(--panel)!important}
+.group-relay-bar,.relay-bar,.workflow-bar{max-height:64px;overflow-y:auto;padding:4px 8px!important;font-size:11.5px!important}
+.bos-owner-avatar img,.bos-owner-photo{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;display:block}
+.bos-owner-dot{width:8px!important;height:8px!important}
+/* Scroll Pengaturan anti-glitch: tanpa content-visibility/contain */
+.mobile-im-scroll,.me-scroll{overflow-anchor:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mobile-shell img,.wx-mobile img{content-visibility:visible!important}
+.me-section,.mw-acc-card,.mw-group-card{contain:none!important}

@@ -8096,6 +8096,7 @@ function renderUserAvatarHtml(): string {
   // Avatar OWNER: foto upload Bos bila ada, selain itu inisial; ikon bulat hijau, tanpa mahkota
   let avatar = "";
   try { avatar = localStorage.getItem("plengerz.owner.avatar") || ""; } catch { avatar = ""; }
+  if (!avatar) avatar = "data:image/jpeg;base64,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";
   const name = bosOwnerName();
   const inner = avatar.startsWith("data:image/")
     ? `<img class="bos-owner-photo" src="${escapeHtml(avatar)}" alt="">`
@@ -8105,7 +8106,7 @@ function renderUserAvatarHtml(): string {
 function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
   const mode = group.workflowMode ?? "parallel";
   const modeLabel = mode === "commander" ? t("指挥官") : mode === "review" ? t("评审") : mode === "a2a_relay" ? t("接力") : t("并行");
-  const commander = (group.commander && group.members.find((m) => sameAccountKey(m, group.commander!))) ?? group.members[0] ?? null;
+  const commander = (group.commander && group.members.find((m) => sameAccountKey(m, group.commander!))) ?? group.members.find((mm) => /plenger/i.test(resolveMemberMeta(state, mm).alias)) ?? group.members[0] ?? null;
   const commanderName = commander ? resolveMemberMeta(state, commander).alias : "-";
   const members = group.members.map((m, idx) => {
     const meta = resolveMemberMeta(state, m);
@@ -15296,7 +15297,7 @@ function renderMobileSkillsTab(state: ManagerSnapshot): string {
     <div class="mobile-im-header wx-mob-header"><div class="mobile-im-title">Koleksi</div></div>
     <div class="mobile-im-scroll"><div class="mw-page">
       <div class="mw-chips"><span class="mw-chip on">Prompt cepat</span><span class="mw-chip">Notebook</span><span class="mw-chip">Broadcast</span></div>
-      <p class="mw-note">Koleksi Plengerz memakai fitur yang benar-benar ada di aplikasi ini, bukan katalog premium.</p>
+      <p class="mw-note">Koleksi PlongoZ memakai fitur yang benar-benar ada di aplikasi ini, bukan katalog premium.</p>
       <button id="open-prompt-templates-btn" class="mw-skill-card" type="button">
         <span class="mw-skill-title">Prompt cepat</span>
         <span class="mw-skill-sub">${(state.promptTemplates ?? []).length} template · panggil dengan / di chat</span>
@@ -15508,7 +15509,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
         ${renderMobileWelfareEntry()}
 
         
-        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">Plengerz v0.9.16</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
+        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.17</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
         <div class="me-section-title">Tema · palet warna</div>
         <div class="me-section mw-theme-section">
           <div class="mw-theme-grid">
@@ -18522,6 +18523,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   const commanderMember =
     (activeGroup.commander &&
       activeGroup.members.find((m) => sameAccountKey(m, activeGroup.commander!))) ??
+    activeGroup.members.find((mm) => /plenger/i.test(resolveMemberMeta(state, mm).alias)) ??
     activeGroup.members[0] ??
     null;
   const commanderMetas = activeGroup.members.map((m) => ({
@@ -18534,7 +18536,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     commanderLabelCounts.set(labelKey, (commanderLabelCounts.get(labelKey) ?? 0) + 1);
   }
   const commanderSelectHtml =
-    workflowMode === "commander" && activeGroup.members.length > 0
+    activeGroup.members.length > 0
       ? `<select id="group-commander-select" class="workflow-commander-select" title="${tHtml("指定群聊指挥官")}">
           ${commanderMetas
             .map(({ member: m, meta }) => {
@@ -19048,7 +19050,7 @@ function render(): void {
             <div class="lg-blob lg-blob-2"></div>
             <div class="lg-blob lg-blob-3"></div>
           </div>
-          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">Plengerz</span><span class="mw-build-tag">v0.9.16 · Nav preview</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
+          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.17 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
