@@ -4,6 +4,14 @@ const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig({
   clearScreen: false,
+  build: {
+    // PlongoZ: bundle kecil, tanpa sourcemap, aset tidak di-inline base64
+    minify: "esbuild",
+    cssMinify: true,
+    sourcemap: false,
+    assetsInlineLimit: 0,
+    target: "es2021",
+  },
   server: {
     port: 1420,
     strictPort: true,

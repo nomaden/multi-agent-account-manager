@@ -18587,7 +18587,7 @@ html,body,#app{height:100dvh}
 :root[data-bos-theme]{--shell:var(--frame);--shell-active:var(--frame-2);--panel:var(--list-bg);--card:var(--surface);--ink:var(--text-main);--muted:var(--text-sub);--line:var(--border);--accent:var(--primary)}
 .mobile-shell,.wx-mobile{background:var(--shell)!important;color:var(--ink)}
 .mw-brandbar,.mobile-im-header,.wx-mob-header{background:var(--shell)!important;color:#fff!important}
-.mobile-im-title,.mw-brand-name{color:#fff!important;min-width:0;overflow-wrap:anywhere}
+.mobile-im-title,.mw-brand-name{color:#fff!important;min-width:0;overflow-wrap:normal;word-break:normal;white-space:normal;line-height:1.2}
 .mobile-im-body{background:var(--panel)!important}
 .mobile-bottom-nav{background:var(--shell)!important;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))!important}
 .mobile-nav-item{min-height:36px!important;padding:2px 1px!important;color:rgba(255,255,255,.78)!important}
@@ -18606,8 +18606,8 @@ html,body,#app{height:100dvh}
 /* Mention/header/admin tidak terpotong */
 .bos-admin-panel summary{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35;padding:6px 10px!important;font-size:12px!important}
 .bos-admin-member{padding:2px 7px 2px 2px!important;font-size:11.5px!important;max-width:100%}
-.bos-member-name{overflow-wrap:anywhere}
-.group-msg-text,.group-bubble{overflow-wrap:anywhere;word-break:break-word}
+.bos-member-name{overflow-wrap:normal;word-break:normal;white-space:nowrap}
+.group-msg-text,.group-bubble{overflow-wrap:break-word;word-break:normal}
 .workflow-mode-btn,.workflow-hop-btn,.bos-extra-btn,.bos-reaction-chip{min-height:24px!important;padding:2px 8px!important;font-size:11.5px!important}
 .workflow-commander-select{max-width:46vw!important;min-height:26px!important;font-size:11.5px!important}
 /* Composer tidak tertutup Relay/nav: sticky di atas nav, relay ringkas */
@@ -18619,3 +18619,24 @@ html,body,#app{height:100dvh}
 .mobile-im-scroll,.me-scroll{overflow-anchor:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mobile-shell img,.wx-mobile img{content-visibility:visible!important}
 .me-section,.mw-acc-card,.mw-group-card{contain:none!important}
+
+/* === PlongoZ perbaikan audit JAROT 25 Des 2026 === */
+/* Mention tidak potong tengah kata: token @nama utuh, wrap di spasi */
+.group-msg-text .mention,.group-bubble .mention,.bos-mention{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.bos-admin-panel summary,.bos-admin-member{overflow-wrap:normal;word-break:normal}
+/* Header tidak kepotong "Rel…": judul wrap penuh, toolbar boleh scroll-x */
+.mobile-im-header,.wx-mob-header,.mw-brandbar{flex-wrap:wrap;height:auto!important;min-height:48px}
+.mobile-im-title,.wx-header-title{overflow:visible!important;text-overflow:clip!important;white-space:normal!important;flex:1 1 auto;min-width:0}
+.workflow-bar,.group-relay-bar,.relay-bar{flex-wrap:wrap;overflow-x:auto;scrollbar-width:none}
+/* Composer aman safe-area + di atas nav/Relay */
+.mobile-shell .group-composer,.wx-mobile .group-composer{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;margin-bottom:env(safe-area-inset-bottom,0px)}
+/* Kartu kosong/lengkung Pengaturan: section tanpa isi disembunyikan, radius seragam */
+.me-section:empty,.mw-theme-section:empty{display:none!important}
+.me-section,.mw-theme-section{border-radius:14px!important;box-shadow:none!important}
+.me-section::before,.me-section::after,.mw-theme-section::before,.mw-theme-section::after{content:none!important}
+/* Ikon nav/aksi kecil seragam, label Indonesia */
+.mobile-nav-icon svg{width:15px!important;height:15px!important}
+.bos-reaction-chip svg,.bos-extra-btn svg{width:13px!important;height:13px!important}
+/* Sel Font & OWNER jelas bisa diketuk */
+#bos-owner-font-btn{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bos-owner-font-btn:active{background:var(--bg-soft)!important}
