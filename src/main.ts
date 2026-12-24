@@ -2455,6 +2455,7 @@ function effectiveTheme(): "light" | "dark" {
 function applyTheme(): void {
   const effective = effectiveTheme();
   document.documentElement.dataset.theme = effective;
+  try { const frame = getComputedStyle(document.documentElement).getPropertyValue("--frame").trim(); if (frame) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", frame); } catch {}
   void invoke("set_app_theme", {
     mode: themeMode,
     effectiveDark: effective === "dark",
@@ -8106,14 +8107,14 @@ function renderUserAvatarHtml(): string {
 function bosGroupAdminPanelHtml(state: ManagerSnapshot, group: GroupChatRecord): string {
   const mode = group.workflowMode ?? "parallel";
   const modeLabel = mode === "commander" ? t("指挥官") : mode === "review" ? t("评审") : mode === "a2a_relay" ? t("接力") : t("并行");
-  const commander = (group.commander && group.members.find((m) => sameAccountKey(m, group.commander!))) ?? group.members.find((mm) => /plenger/i.test(resolveMemberMeta(state, mm).alias)) ?? group.members[0] ?? null;
+  const commander = (group.commander && group.members.find((m) => sameAccountKey(m, group.commander!))) ?? group.members.find((mm) => resolveMemberMeta(state, mm).alias.trim().toLowerCase() === "plenger") ?? group.members[0] ?? null;
   const commanderName = commander ? resolveMemberMeta(state, commander).alias : "-";
   const members = group.members.map((m, idx) => {
     const meta = resolveMemberMeta(state, m);
     const isCmd = commander ? sameAccountKey(m, commander) : false;
-    return `<span class="bos-admin-member" style="${bosMemberColorStyle(`${m.providerId}:${m.uuid}`, idx)}">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span class="bos-member-name">${escapeHtml(meta.alias)}</span>${isCmd ? `<em>${tHtml("指挥官")}</em>` : ""}</span>`;
+    return `<span class="bos-admin-member" style="${bosMemberColorStyle(`${m.providerId}:${m.uuid}`, idx)}">${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}<span class="bos-member-name">${escapeHtml(meta.alias)}</span>${isCmd ? `<em aria-label="commander">★</em>` : ""}</span>`;
   }).join("");
-  return `<details class="bos-admin-panel"><summary><span class="bos-owner-dot-inline" aria-hidden="true"></span> ${tHtml("群管理")} · ${escapeHtml(group.name)} · ${tHtml("指挥官")}: ${escapeHtml(commanderName)} · ${escapeHtml(modeLabel)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>${escapeHtml(bosOwnerName())}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
+  return `<details class="bos-admin-panel"><summary><span class="bos-owner-dot-inline" aria-hidden="true"></span> ${tHtml("群管理")} · ${escapeHtml(group.name)} · Commander: ${escapeHtml(commanderName)} · ${group.maxRelayHops ?? 2} ${tHtml("轮")}</summary><div class="bos-admin-body"><div class="bos-admin-row"><span>${tHtml("群主")}</span>${renderUserAvatarHtml()}<strong>${escapeHtml(bosOwnerName())}</strong></div><div class="bos-admin-row"><span>${tHtml("协作模式")}</span><strong>${escapeHtml(modeLabel)}</strong></div><div class="bos-admin-row"><span>${tHtml("接力上限")}</span><strong>${group.maxRelayHops ?? 2} ${tHtml("轮")}</strong></div><div class="bos-admin-row bos-admin-members"><span>${tHtml("成员")} (${group.members.length})</span><div>${members}</div></div></div></details>`;
 }
 
 
@@ -15509,7 +15510,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
         ${renderMobileWelfareEntry()}
 
         
-        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.20</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
+        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.21</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
         <div class="me-section-title">Tema · palet warna</div>
         <div class="me-section mw-theme-section">
           <div class="mw-theme-grid">
@@ -18523,7 +18524,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   const commanderMember =
     (activeGroup.commander &&
       activeGroup.members.find((m) => sameAccountKey(m, activeGroup.commander!))) ??
-    activeGroup.members.find((mm) => /plenger/i.test(resolveMemberMeta(state, mm).alias)) ??
+    activeGroup.members.find((mm) => resolveMemberMeta(state, mm).alias.trim().toLowerCase() === "plenger") ??
     activeGroup.members[0] ??
     null;
   const commanderMetas = activeGroup.members.map((m) => ({
@@ -19050,7 +19051,7 @@ function render(): void {
             <div class="lg-blob lg-blob-2"></div>
             <div class="lg-blob lg-blob-3"></div>
           </div>
-          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.20 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
+          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.21 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
@@ -32289,16 +32290,19 @@ async function bootstrap(): Promise<void> {
             activeEl.tagName === "TEXTAREA" ||
             activeEl.isContentEditable)
       );
-      const keyboardVisible = hasEditableFocus && vv.height < window.innerHeight - 150;
+      const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const keyboardVisible = hasEditableFocus && kbHeight > 80;
       if (keyboardVisible) {
-        document.documentElement.classList.add("ios-kb-open");
+        document.documentElement.classList.add("ios-kb-open","kb-open");
+        document.documentElement.style.setProperty("--kb-height", `${kbHeight}px`);
         document.documentElement.style.setProperty("--ios-vv-height", `${Math.round(vv.height)}px`);
         document.documentElement.style.setProperty(
           "--ios-vv-top",
           `${Math.max(0, Math.round(vv.offsetTop))}px`
         );
       } else {
-        document.documentElement.classList.remove("ios-kb-open");
+        document.documentElement.classList.remove("ios-kb-open","kb-open");
+        document.documentElement.style.removeProperty("--kb-height");
         document.documentElement.style.removeProperty("--ios-vv-height");
         document.documentElement.style.removeProperty("--ios-vv-top");
       }

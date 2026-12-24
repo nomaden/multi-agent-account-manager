@@ -18661,3 +18661,11 @@ html,body{background:var(--frame,#0b4a3a)}
 .group-messages,.mobile-im-scroll,.me-scroll{overflow-anchor:none!important;overscroll-behavior:contain}
 .group-messages *{content-visibility:visible!important}
 .group-msg,.group-bubble{contain:none!important}
+
+/* PlongoZ v0.9.21 QC: token tema tunggal, keyboard, avatar/ikon */
+:root[data-bos-theme]{--shell:var(--frame);--shell-active:var(--frame-2);--panel:var(--list-bg);--card:var(--surface);--ink:var(--text-main);--muted:var(--text-sub);--line:var(--border)}
+:root.kb-open .mobile-bottom-nav{display:none!important}
+:root.kb-open .group-composer{position:sticky;bottom:0;z-index:30;padding-bottom:8px!important}
+.bos-owner-avatar img,.bos-owner-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.mobile-nav-item svg,.me-cell-icon svg{width:15px;height:15px;flex:none}
+.workflow-commander-select{max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

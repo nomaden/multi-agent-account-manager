@@ -11,6 +11,8 @@ export default defineConfig({
     sourcemap: false,
     assetsInlineLimit: 0,
     target: "es2021",
+    chunkSizeWarningLimit: 900,
+    rollupOptions:{output:{manualChunks:{react:["react","react-dom"],pdf:["pdfjs-dist"]}}},
   },
   server: {
     port: 1420,
