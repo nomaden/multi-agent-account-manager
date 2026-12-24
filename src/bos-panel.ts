@@ -286,6 +286,7 @@ function bindBosDelegation(): void {
   };
   document.addEventListener("click", onTap, true);
   document.addEventListener("pointerup", onTap, true);
+  document.addEventListener("touchend", onTap, true);
 }
 try { bindBosDelegation(); } catch { /* abaikan */ }
 export function initBosPanel(): void {
