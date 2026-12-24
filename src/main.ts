@@ -1465,6 +1465,16 @@ function utf8ToBase64(text: string): string {
 
 function autoResizeComposerTextarea(el: HTMLTextAreaElement | null): void {
   if (!el) return;
+  // Anti-delay ketik (24 Des 2026): jangan paksa layout ulang
+  // (height=auto lalu baca scrollHeight) di setiap huruf. Tinggi
+  // hanya dihitung ulang saat perkiraan jumlah baris berubah;
+  // mengetik dalam baris yang sama tidak menyentuh layout.
+  const lines = el.value
+    .split("\n")
+    .reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 36)), 0);
+  const prevLines = Number(el.dataset.composerLines ?? "0");
+  if (lines === prevLines && el.style.height) return;
+  el.dataset.composerLines = String(lines);
   el.style.height = "auto";
   const next = Math.min(Math.max(el.scrollHeight, 46), 140);
   el.style.height = `${next}px`;
@@ -23216,17 +23226,30 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     );
 
     autoResizeComposerTextarea(groupInputEl);
+    // Anti-delay ketik: draft disimpan langsung (memori saja, murah),
+    // tapi hint/mention/auto-exclusion di-debounce 90ms dan resize
+    // di-rAF, supaya daftar chat tidak ikut kerja tiap huruf.
+    let composerSyncTimer = 0;
+    const scheduleComposerSync = () => {
+      window.clearTimeout(composerSyncTimer);
+      composerSyncTimer = window.setTimeout(() => {
+        syncInlineMentionAutoExclusion();
+        updateComposerHint();
+        syncMentionMenu();
+      }, 90);
+    };
     groupInputEl.addEventListener("input", () => {
       groupDrafts[activeGid] = groupInputEl.value;
-      autoResizeComposerTextarea(groupInputEl);
-      syncInlineMentionAutoExclusion();
-      updateComposerHint();
-      syncMentionMenu();
+      requestAnimationFrame(() => autoResizeComposerTextarea(groupInputEl));
+      scheduleComposerSync();
     });
     groupInputEl.addEventListener("click", () => {
       syncMentionMenu();
     });
     groupInputEl.addEventListener("blur", () => {
+      window.clearTimeout(composerSyncTimer);
+      syncInlineMentionAutoExclusion();
+      updateComposerHint();
       window.setTimeout(hideMentionMenu, 120);
     });
     const handleGroupPaste = (ev: ClipboardEvent) => {
@@ -26489,7 +26512,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     autoResizeComposerTextarea(cueDirectInput);
     cueDirectInput?.addEventListener("input", () => {
       cueDirectDrafts[activeDraftKey] = cueDirectInput.value;
-      autoResizeComposerTextarea(cueDirectInput);
+      requestAnimationFrame(() => autoResizeComposerTextarea(cueDirectInput));
     });
     const handleDirectPaste = (e: ClipboardEvent) => {
       const pasted = extractClipboardFiles(e.clipboardData);

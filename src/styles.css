@@ -18513,3 +18513,69 @@ body{background:var(--frame,#0b4a3a)}
 .mobile-nav-item.active{background:#12836f!important;color:#fff!important}
 .mobile-nav-item.active .mobile-nav-icon{color:#f5a623!important}
 .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active{background:#12836f!important;color:#fff!important}
+
+/* === Plengerz visual Plongox FINAL 24 Des 2026 (CSS saja) ===
+   Token persis Plongox v0.2.0: shell #0b4a3a, shell-active #1e6350,
+   panel #eef3ec, card #fff, ink #121814, muted #5f6a62, line #dde5dc,
+   accent #0d5c47, orange #f2762e. Font Archivo Narrow base 11.5px,
+   avatar akun 36 / header 24 / bubble 18, nav 6 tab min-height 40
+   label 8.5 ikon 16. Mesin koneksi/login/relay/grup/signing/updater
+   TIDAK disentuh. Foto OWNER dari data lokal, bukan aset publik. */
+:root{--shell:#0b4a3a;--shell-active:#1e6350;--panel:#eef3ec;--card:#fff;--ink:#121814;--muted:#5f6a62;--line:#dde5dc;--accent:#0d5c47;--orange:#f2762e;--plongox-font:"Archivo Narrow",system-ui,sans-serif}
+.mobile-shell,.wx-mobile{font-family:var(--plongox-font)!important;font-size:calc(11.5px*var(--bos-font-scale,1))!important;background:var(--shell)!important;color:var(--ink)}
+.mobile-shell *,.wx-mobile *{font-family:inherit}
+.mw-brandbar,.mobile-im-header,.wx-mob-header{background:var(--shell)!important;color:#fff!important;padding:10px 12px!important}
+.mw-logo{background:var(--orange)!important;color:#fff!important;width:24px!important;height:24px!important;border-radius:7px!important}
+.mw-brand-name{font-size:calc(15.5px*var(--bos-font-scale,1))!important;color:#fff!important}
+.mobile-im-body{background:var(--panel)!important;border-radius:18px 18px 0 0!important}
+.mobile-search-bar{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:11px!important;min-height:30px!important}
+.mw-acc-card,.mw-group-card,.mw-skill-card,.bos-workspace{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:none!important}
+.mw-acc-ava,.avatar-wrap,.wx-chat-avatar,.wx-contact-avatar,.me-profile-avatar{width:36px!important;height:36px!important;flex:none}
+.mw-acc-ava img,.avatar img,.wx-chat-avatar img,.wx-contact-avatar img,.me-profile-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+.group-msg.assistant .group-msg-avatar-btn,.group-msg.assistant .group-msg-avatar-btn .avatar,.group-msg.user .chat-user-avatar,.group-msg.user .bos-owner-avatar{width:18px!important;height:18px!important;flex:none;border-radius:50%!important}
+.group-bubble{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:3px 11px 11px 11px!important;padding:5px 8px!important;max-width:82%!important;box-shadow:none!important}
+.group-bubble.user{background:#d3ecdd!important;border-radius:11px 3px 11px 11px!important;color:var(--ink)!important}
+.group-input-row .composer-input-box,.composer-input-box{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:999px!important;box-shadow:none!important;padding:3px 4px 3px 12px!important}
+.group-input-row .group-send-btn{width:28px!important;height:28px!important;min-height:28px!important;border-radius:50%!important;background:var(--accent)!important;color:#fff!important}
+.mobile-bottom-nav{left:0!important;right:0!important;bottom:0!important;margin:0!important;border:0!important;border-radius:0!important;background:var(--shell)!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))!important;gap:2px!important;box-shadow:none!important;backdrop-filter:none!important}
+.mobile-nav-item{flex:1;min-width:0;color:#cfe3d8!important;background:none!important;border:0!important;border-radius:10px!important;min-height:40px!important;padding:3px 2px!important}
+.mobile-nav-item svg,.mobile-nav-icon{width:16px!important;height:16px!important}
+.mobile-nav-label{font-size:calc(8.5px*var(--bos-font-scale,1))!important;line-height:1.1}
+.mobile-nav-item.active{background:var(--shell-active)!important;color:#fff!important}
+.mobile-nav-item.active .mobile-nav-icon,.mobile-nav-item.active svg{color:var(--orange)!important}
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active{background:var(--shell-active)!important;color:#fff!important}
+
+/* === Composer di atas keyboard HP (24 Des 2026, CSS saja) ===
+   Akar masalah: JS lama sudah menyetel .ios-kb-open + --ios-vv-height/
+   --ios-vv-top dari visualViewport di Android DAN iOS
+   (isMobilePlatform), tapi CSS lama hanya memakainya untuk .wx-mobile
+   dan overlay direct. .mobile-shell tetap height:100% layar penuh,
+   jadi composer + nav bawah ketutup keyboard yang overlay.
+   Fix: shell mengikuti tinggi visual viewport saat keyboard terbuka,
+   composer sticky di dasar stage, nav bawah disembunyikan selama
+   keyboard terbuka supaya composer nempel tepat di atas keyboard. */
+html,body,#app{height:100dvh}
+.mobile-shell,.wx-mobile{height:100dvh;max-height:100dvh;box-sizing:border-box}
+:root.ios-kb-open .mobile-shell,:root.ios-kb-open .wx-mobile{top:var(--ios-vv-top,0px);height:var(--ios-vv-height,100dvh);max-height:var(--ios-vv-height,100dvh)}
+.mobile-shell .group-chat-stage,.wx-mobile .group-chat-stage,.mobile-shell .cue-direct-stage,.wx-mobile .cue-direct-stage{display:flex;flex-direction:column;flex:1;min-height:0}
+.mobile-shell .group-messages,.wx-mobile .group-messages{flex:1;min-height:0;overflow-y:auto}
+.mobile-shell .group-composer,.wx-mobile .group-composer,.wx-mobile .wx-group-composer{position:sticky;bottom:0;flex-shrink:0;z-index:20;background:var(--panel)!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important}
+:root.ios-kb-open .mobile-shell .group-composer,:root.ios-kb-open .wx-mobile .group-composer,:root.ios-kb-open .wx-mobile .direct-fullscreen-overlay .group-composer{margin:0!important;border-radius:0!important;padding-bottom:8px!important}
+:root.ios-kb-open .mobile-bottom-nav{display:none!important}
+.mobile-shell .group-chat-input,.wx-mobile .group-chat-input{font-size:16px}
+
+/* === Anti-delay ketik HP (24 Des 2026) ===
+   Keluhan Bos: ketik di Plengerz terasa delay vs WA/Muse native.
+   Penyebab di WebView: backdrop-filter blur liquid-glass, animasi/
+   transisi, shadow, dan layout ulang tiap huruf. Blok ini mematikan
+   efek berat HANYA di shell mobile; visual Plongox (warna/font/avatar/
+   nav) dan fix composer di atas keyboard tidak berubah.
+   Font Archivo Narrow sudah lokal: @font-face data-URI woff2 ada di
+   styles remote (baris ~18321), tidak ada request Google Fonts. */
+.mobile-shell,.wx-mobile{-webkit-tap-highlight-color:transparent;text-rendering:optimizeSpeed;font-synthesis:none}
+.mobile-shell *,.wx-mobile *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:none!important;box-shadow:none!important;will-change:auto!important}
+.mobile-shell .group-bubble,.wx-mobile .group-bubble{contain:layout style}
+.mobile-shell .group-messages,.wx-mobile .group-messages{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.mobile-shell .group-chat-input,.wx-mobile .group-chat-input{touch-action:manipulation;caret-color:var(--accent)}
+.mobile-shell img,.wx-mobile img{content-visibility:auto}
+@media (prefers-reduced-motion:reduce){.mobile-shell *,.wx-mobile *{scroll-behavior:auto!important}}
