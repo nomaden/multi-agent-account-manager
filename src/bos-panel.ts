@@ -302,6 +302,7 @@ function bindBosDelegation(): void {
 try { bindBosDelegation(); } catch { /* abaikan */ }
 export function initBosPanel(): void {
   bindBosDelegation();
+  try { initKeyboardBall(); } catch { /* abaikan */ }
   try { applyLook(); } catch { /* localStorage gagal tidak boleh memblokir panel */ }
   if (document.getElementById("bos-sheet") && openBosPanelImpl) return;
   const style = document.createElement("style");
@@ -425,3 +426,80 @@ export function initBosPanel(): void {
     if (sheet.getBoundingClientRect().height === 0) throw new Error("panel terbuka tapi tidak terlihat");
   };
 }
+
+// --- Floating ball keyboard (usul Bos 25 Des 2026) ---
+// Keyboard masih ketutup composer/nav di HP Bos. Bola melayang selalu
+// terlihat di atas nav: tap = fokus composer aktif -> keyboard muncul
+// dan composer di-scroll ke atas keyboard; tap lagi saat keyboard
+// terbuka = blur -> keyboard turun. Bisa digeser vertikal, posisi
+// tersimpan lokal. Hanya tampil di layar sempit/sentuh (HP).
+const KB_BALL_KEY = "plengerz.kbBall.bottom";
+let kbBallInit = false;
+function visibleComposer(): HTMLElement | null {
+  const sels = ["#group-chat-input", "#cue-direct-input", ".group-chat-input", ".cue-direct-composer textarea", "textarea"];
+  for (const s of sels) {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(s))) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 40 && r.height > 10 && getComputedStyle(el).visibility !== "hidden") return el;
+    }
+  }
+  return null;
+}
+export function initKeyboardBall(): void {
+  if (kbBallInit || typeof document === "undefined") return;
+  kbBallInit = true;
+  const mount = () => {
+    if (!document.body || document.getElementById("bos-kb-ball")) return;
+    const ball = document.createElement("button");
+    ball.id = "bos-kb-ball";
+    ball.type = "button";
+    ball.setAttribute("aria-label", "Buka keyboard");
+    ball.textContent = "⌨";
+    let bottom = 96;
+    try { bottom = Math.min(520, Math.max(72, Number(localStorage.getItem(KB_BALL_KEY)) || 96)); } catch { /* abaikan */ }
+    ball.style.cssText = `position:fixed;right:14px;bottom:calc(${bottom}px + env(safe-area-inset-bottom,0px));z-index:2147483645;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:var(--primary,#0b7a55);color:#fff;font-size:24px;line-height:1;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35);touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer`;
+    const applyKbLift = () => {
+      const kb = document.documentElement.classList.contains("kb-open");
+      ball.style.bottom = kb
+        ? `calc(var(--kb-height,0px) + 14px)`
+        : `calc(${bottom}px + env(safe-area-inset-bottom,0px))`;
+      ball.textContent = kb ? "⌄" : "⌨";
+      ball.setAttribute("aria-label", kb ? "Tutup keyboard" : "Buka keyboard");
+    };
+    new MutationObserver(applyKbLift).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    let startY = 0, startBottom = bottom, moved = false;
+    ball.addEventListener("pointerdown", (ev) => { startY = ev.clientY; startBottom = bottom; moved = false; ball.setPointerCapture(ev.pointerId); });
+    ball.addEventListener("pointermove", (ev) => {
+      const dy = startY - ev.clientY;
+      if (Math.abs(dy) > 8) moved = true;
+      if (moved && !document.documentElement.classList.contains("kb-open")) {
+        bottom = Math.min(520, Math.max(72, startBottom + dy));
+        ball.style.bottom = `calc(${bottom}px + env(safe-area-inset-bottom,0px))`;
+      }
+    });
+    ball.addEventListener("pointerup", (ev) => {
+      ev.preventDefault();
+      if (moved) { try { localStorage.setItem(KB_BALL_KEY, String(Math.round(bottom))); } catch { /* abaikan */ } return; }
+      const input = visibleComposer();
+      if (document.documentElement.classList.contains("kb-open") || (input && document.activeElement === input)) {
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        return;
+      }
+      if (!input) return;
+      input.scrollIntoView({ block: "end", behavior: "smooth" });
+      input.focus({ preventScroll: false });
+      const ta = input as HTMLTextAreaElement;
+      try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch { /* abaikan */ }
+      window.setTimeout(() => input.scrollIntoView({ block: "end" }), 350);
+    });
+    // Sembunyikan di desktop lebar tanpa sentuh.
+    const mq = window.matchMedia("(max-width: 900px), (pointer: coarse)");
+    const syncVis = () => { ball.style.display = mq.matches ? "grid" : "none"; };
+    mq.addEventListener?.("change", syncVis); syncVis(); applyKbLift();
+    document.body.append(ball);
+  };
+  if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
+  // Render ulang aplikasi bisa membuang bola: pasang lagi berkala ringan.
+  window.setInterval(mount, 4000);
+}
+try { initKeyboardBall(); } catch { /* abaikan */ }
