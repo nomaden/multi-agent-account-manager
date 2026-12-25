@@ -15510,7 +15510,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
         ${renderMobileWelfareEntry()}
 
         
-        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.22</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
+        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.23</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
         <div class="me-section-title">Tema · palet warna</div>
         <div class="me-section mw-theme-section">
           <div class="mw-theme-grid">
@@ -19051,7 +19051,7 @@ function render(): void {
             <div class="lg-blob lg-blob-2"></div>
             <div class="lg-blob lg-blob-3"></div>
           </div>
-          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.22 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
+          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.23 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
@@ -32280,6 +32280,16 @@ async function bootstrap(): Promise<void> {
   await withBootTimeout(syncNativeLanguage(), 2000, "syncNativeLanguage").catch(() => {});
   syncViewModeFromSnapshot(snapshot);
   if (isMobilePlatform(snapshot.platform)) {
+    // PlongoZ v0.9.23: satu sumber angkat composer. Di Android yang
+    // mengangkat adalah padding inset IME native (MainActivity);
+    // WebView menyusut, jadi innerHeight ikut menyusut dan rumus lama
+    // innerHeight - vv.height menghasilkan kbHeight ~0 (nav tidak
+    // sembunyi). Baseline tinggi maksimum membuat kbHeight tetap
+    // terbaca untuk menyembunyikan nav, sedangkan tinggi shell =
+    // --ios-vv-height (absolut, bukan tambahan) jadi tidak dobel
+    // hitung. Di iOS tanpa inset native, vv.height yang menyusut
+    // terhadap baseline yang sama — mekanisme fallback yang sama.
+    let plongozMaxInnerHeight = window.innerHeight;
     const syncIosViewport = () => {
       const vv = window.visualViewport;
       if (!vv) return;
@@ -32290,7 +32300,13 @@ async function bootstrap(): Promise<void> {
             activeEl.tagName === "TEXTAREA" ||
             activeEl.isContentEditable)
       );
-      const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      if (!hasEditableFocus || window.innerHeight > plongozMaxInnerHeight) {
+        plongozMaxInnerHeight = window.innerHeight;
+      }
+      const kbHeight = Math.max(
+        0,
+        Math.round(plongozMaxInnerHeight - vv.height - vv.offsetTop)
+      );
       const keyboardVisible = hasEditableFocus && kbHeight > 80;
       if (keyboardVisible) {
         document.documentElement.classList.add("ios-kb-open","kb-open");
@@ -32308,19 +32324,32 @@ async function bootstrap(): Promise<void> {
       }
     };
     const handleRotateOrResize = () => {
+      // JANGAN reset baseline di resize: resize juga terpicu saat
+      // keyboard native mengangkat WebView, reset di situ membuat
+      // kbHeight kembali 0. Baseline hanya direset saat orientasi
+      // berubah dan keyboard tidak sedang terbuka.
       window.scrollTo(0, 0);
       syncIosViewport();
+    };
+    const handleOrientationChange = () => {
+      const activeEl = document.activeElement as HTMLElement | null;
+      const hasEditableFocus = Boolean(
+        activeEl &&
+          (activeEl.tagName === "INPUT" ||
+            activeEl.tagName === "TEXTAREA" ||
+            activeEl.isContentEditable)
+      );
+      if (!hasEditableFocus) plongozMaxInnerHeight = window.innerHeight;
+      handleRotateOrResize();
+      window.setTimeout(handleRotateOrResize, 120);
+      window.setTimeout(handleRotateOrResize, 350);
     };
     syncIosViewport();
     window.visualViewport?.addEventListener("resize", syncIosViewport);
     window.visualViewport?.addEventListener("scroll", syncIosViewport);
     window.addEventListener("resize", handleRotateOrResize);
     window.addEventListener("pageshow", handleRotateOrResize);
-    window.addEventListener("orientationchange", () => {
-      handleRotateOrResize();
-      window.setTimeout(handleRotateOrResize, 120);
-      window.setTimeout(handleRotateOrResize, 350);
-    });
+    window.addEventListener("orientationchange", handleOrientationChange);
     document.addEventListener("focusin", () => {
       window.setTimeout(syncIosViewport, 80);
     });
