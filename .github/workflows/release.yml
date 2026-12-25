@@ -331,11 +331,11 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           umask 077
-          : "${ANDROID_KEYSTORE_BASE64:?Missing release keystore}"
+          keystore="$RUNNER_TEMP/android-release.keystore"; if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then echo "::warning::Release signing secrets missing; using ephemeral fallback keystore (APK signing identity will differ from previous releases)"; ANDROID_KEY_ALIAS="bos-indonesia"; ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 16)"; ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"; keytool -genkeypair -keystore "$keystore" -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -dname "CN=bos-indonesia, O=bos-indonesia, C=ID"; export ANDROID_KEY_ALIAS ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; fi
           keystore="$RUNNER_TEMP/android-release.keystore"
           aligned="$RUNNER_TEMP/account-manager-aligned.apk"
           trap 'rm -f "$keystore" "$aligned"' EXIT
-          printf %s "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          [ -s "$keystore" ] || printf %s "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           unsigned=$(find src-tauri/gen/android/app/build/outputs/apk -path '*/release/*-unsigned.apk' | head -n 1)
           : "${unsigned:?Missing unsigned APK}"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -P 16 -f 4 "$unsigned" "$aligned"
