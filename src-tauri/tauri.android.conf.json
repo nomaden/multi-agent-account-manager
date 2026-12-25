@@ -1,6 +1,1 @@
-{
-  "build": {
-    "beforeDevCommand": "node scripts/sync-android-resources.mjs && npm run dev",
-    "beforeBuildCommand": "node scripts/sync-android-resources.mjs && npm run build"
-  }
-}
+{"build":{"beforeBuildCommand":"node scripts/sync-android-resources.mjs && node scripts/plongoz-android-patch.mjs && npm run build","beforeDevCommand":"node scripts/sync-android-resources.mjs && node scripts/plongoz-android-patch.mjs && npm run dev"}}

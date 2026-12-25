@@ -28,13 +28,13 @@ const PANEL_CSS = `
 #bos-sheet .grab{width:40px;height:4px;border-radius:99px;background:var(--border-strong,#d0dae7);margin:2px auto 12px}
 #bos-sheet .head{display:flex;align-items:center;gap:10px}
 #bos-sheet .head h3{font-size:17px;font-weight:800;flex:1;margin:0}
-#bos-sheet .x{border:0;width:32px;height:32px;border-radius:50%;background:var(--rail-bg,#f2f5fa);color:var(--text-sub,#64748b);font-size:15px;cursor:pointer}
+#bos-sheet .x{border:0;width:32px;height:32px;border-radius:50%;background:var(--bg-soft,#f2f5fa);color:var(--text-sub,#64748b);font-size:15px;cursor:pointer}
 #bos-sheet p{color:var(--text-sub,#64748b);margin:8px 0 0}
 #bos-sheet p b{color:var(--text-main,#111827)}
 #bos-sheet .warn{display:flex;gap:8px;background:var(--warn-bg,#fffbeb);border:1px solid var(--warn-border,#fde68a);color:var(--warn-text,#92400e);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:13px}
 #bos-sheet h4{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted,#94a3b8);margin:18px 0 8px}
 #bos-sheet .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#bos-sheet .chip{border:1px solid var(--border,#e6ebf2);background:var(--rail-bg,#f2f5fa);color:var(--text-main,#111827);border-radius:999px;padding:10px 12px;font:600 13.5px -apple-system,system-ui,sans-serif;cursor:pointer}
+#bos-sheet .chip{border:1px solid var(--border,#e6ebf2);background:var(--bg-soft,#f2f5fa);color:var(--text-main,#111827);border-radius:999px;padding:10px 12px;font:600 13.5px -apple-system,system-ui,sans-serif;cursor:pointer}
 #bos-sheet .chip:active{background:var(--primary-soft,rgba(0,100,224,.11));border-color:var(--card-active-border,#c7dfff)}
 #bos-sheet .chip.done{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
 #bos-sheet .bot{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--border,#e6ebf2)}
@@ -44,7 +44,7 @@ const PANEL_CSS = `
 #bos-sheet .del{border:0;background:none;color:var(--text-muted,#94a3b8);font-size:15px;padding:6px;cursor:pointer}
 #bos-sheet .empty{color:var(--text-muted,#94a3b8);font-size:13px;padding:4px 0}
 #bos-sheet .addrow{display:flex;gap:8px;margin-top:10px}
-#bos-sheet .addrow input{flex:1;min-width:0;border:1px solid var(--border,#e6ebf2);background:var(--rail-bg,#f2f5fa);color:var(--text-main,#111827);border-radius:999px;padding:10px 16px;font:14px -apple-system,system-ui,sans-serif;outline:none}
+#bos-sheet .addrow input{flex:1;min-width:0;border:1px solid var(--border,#e6ebf2);background:var(--bg-soft,#f2f5fa);color:var(--text-main,#111827);border-radius:999px;padding:10px 16px;font:14px -apple-system,system-ui,sans-serif;outline:none}
 #bos-sheet .addrow input:focus{border-color:var(--primary,#0064e0)}
 #bos-sheet .addrow button{border:0;border-radius:999px;padding:10px 18px;background:var(--primary,#0064e0);color:#fff;font:700 13.5px -apple-system,system-ui,sans-serif;cursor:pointer}
 #bos-sheet .foot{font-size:12.5px;color:var(--text-muted,#94a3b8);margin-top:14px}
