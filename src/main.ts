@@ -15510,7 +15510,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
         ${renderMobileWelfareEntry()}
 
         
-        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.23</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
+        <div class="me-section mw-version-section"><div class="me-cell mw-version-cell"><span class="me-cell-icon" style="color:#f58c20;font-weight:800">Pz</span><span class="me-cell-main"><span class="me-cell-label">PlongoZ v0.9.24</span><span class="me-cell-sub">Build Nav preview · Archivo Narrow · 10 palet tema</span></span></div></div>
         <div class="me-section-title">Tema · palet warna</div>
         <div class="me-section mw-theme-section">
           <div class="mw-theme-grid">
@@ -19051,7 +19051,7 @@ function render(): void {
             <div class="lg-blob lg-blob-2"></div>
             <div class="lg-blob lg-blob-3"></div>
           </div>
-          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.23 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
+          <div class="mw-brandbar"><span class="mw-logo" aria-hidden="true"><i></i><i></i><i></i></span><span class="mw-brand-name">PlongoZ</span><span class="mw-build-tag">v0.9.24 · PlongoZ</span><button id="mw-theme-cycle" class="mw-sun" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button></div>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="Navigasi utama">
             <button class="mobile-nav-item ${mobileTab === "contacts" ? "active" : ""}" data-mobile-tab="contacts" type="button">
@@ -32280,7 +32280,7 @@ async function bootstrap(): Promise<void> {
   await withBootTimeout(syncNativeLanguage(), 2000, "syncNativeLanguage").catch(() => {});
   syncViewModeFromSnapshot(snapshot);
   if (isMobilePlatform(snapshot.platform)) {
-    // PlongoZ v0.9.23: satu sumber angkat composer. Di Android yang
+    // PlongoZ v0.9.24: satu sumber angkat composer. Di Android yang
     // mengangkat adalah padding inset IME native (MainActivity);
     // WebView menyusut, jadi innerHeight ikut menyusut dan rumus lama
     // innerHeight - vv.height menghasilkan kbHeight ~0 (nav tidak

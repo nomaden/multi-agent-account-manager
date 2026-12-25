@@ -1,4 +1,4 @@
-// PlongoZ v0.9.23 — patch proyek Android hasil generate Tauri.
+// PlongoZ v0.9.24 — patch proyek Android hasil generate Tauri.
 //
 // src-tauri/gen/android di-gitignore dan dibuat ulang di CI oleh
 // `tauri android init`, jadi AndroidManifest.xml / MainActivity.kt /
@@ -89,17 +89,81 @@ const matchBrace = (text, openIndex) => {
   return -1;
 };
 
-// Cari blok bernama headerRe di dalam rentang [from, to). Hasil:
-// { start, open, end } — open = indeks "{", end = sesudah "}".
-const findBlocks = (text, headerRe, from = 0, to = text.length) => {
+// Masking: ganti isi komentar (// dan /* */) dan string ("...",
+ // '...', """...""") dengan spasi, panjang teks tetap, newline
+// dipertahankan. Pencarian header blok jalan di teks termasking,
+// jadi teks `release {` / `buildTypes {` di dalam komentar/string
+// tidak pernah jadi kandidat blok (v0.9.24, QC JAROT: sebelumnya
+// pencarian header masih regex di teks mentah, hanya brace-matching
+// yang sadar string/komentar, sehingga jebakan komentar/string bisa
+// bikin kandidat ambigu dan build merah).
+const maskCode = (text) => {
+  const chars = text.split("");
+  const blank = (from, to) => {
+    for (let i = from; i < to; i += 1) {
+      if (chars[i] !== "\n") chars[i] = " ";
+    }
+  };
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const next = text[i + 1] ?? "";
+    if (c === "/" && next === "/") {
+      const eol = text.indexOf("\n", i);
+      const end = eol === -1 ? text.length : eol;
+      blank(i, end);
+      i = end;
+      continue;
+    }
+    if (c === "/" && next === "*") {
+      const close = text.indexOf("*/", i + 2);
+      const end = close === -1 ? text.length : close + 2;
+      blank(i, end);
+      i = end;
+      continue;
+    }
+    if (c === '"' && text.startsWith('"""', i)) {
+      const close = text.indexOf('"""', i + 3);
+      const end = close === -1 ? text.length : close + 3;
+      blank(i + 3, close === -1 ? text.length : close);
+      i = end;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c && text[j] !== "\n") {
+        if (text[j] === "\\") j += 1;
+        j += 1;
+      }
+      blank(i + 1, Math.min(j, text.length));
+      i = j + 1;
+      continue;
+    }
+    i += 1;
+  }
+  return chars.join("");
+};
+
+// Cari blok bernama headerRe di dalam rentang [from, to). Pencarian
+// di teks termasking (komentar/string tidak terlihat); validate
+// opsional memeriksa potongan teks ASLI kandidat (perlu untuk
+// getByName("release"): isi string termasking, jadi nama aslinya
+// dicek dari teks mentah). Hasil: { start, open, end } — open =
+// indeks "{", end = sesudah "}".
+const findBlocks = (text, headerRe, from = 0, to = text.length, validate = null) => {
+  const masked = maskCode(text);
   const blocks = [];
   const re = new RegExp(headerRe.source, headerRe.flags.includes("g") ? headerRe.flags : `${headerRe.flags}g`);
   re.lastIndex = from;
   let m;
-  while ((m = re.exec(text)) !== null) {
+  while ((m = re.exec(masked)) !== null) {
     if (m.index >= to) break;
     const open = m.index + m[0].length - 1;
-    if (text[open] !== "{") fail(`pola blok tidak berakhir di "{": ${m[0]}`);
+    if (masked[open] !== "{") fail(`pola blok tidak berakhir di "{": ${m[0]}`);
+    if (validate && !validate(text.slice(m.index, open + 1))) {
+      re.lastIndex = m.index + 1;
+      continue;
+    }
     const end = matchBrace(text, open);
     if (end === -1 || end > to) fail(`kurung kurawal blok tidak tertutup: ${m[0]}`);
     blocks.push({ start: m.index, open, end });
@@ -164,7 +228,7 @@ if (!mainActivity.includes("plongozBaseBottom")) {
     );
   }
   const insetCode = [
-    "    // plongozImeInset v0.9.23: satu sumber angkat composer = padding",
+    "    // plongozImeInset v0.9.24: satu sumber angkat composer = padding",
     "    // bawah native baseline + max(ime, systemBars). Padding lain",
     "    // dipertahankan, listener bawaan dirantai, bukan ditimpa/nol.",
     "    val plongozContent = findViewById<View>(android.R.id.content)",
@@ -228,16 +292,27 @@ let gradle = readFileSync(gradlePath, "utf8");
 // signingConfigs). Tidak ketemu / lebih dari satu = gagal keras.
 const releaseBlock = (text) => {
   const buildTypes = findBlocks(text, /\bbuildTypes\s*\{/);
+  // Isi string termasking saat pencarian, jadi getByName("...") dicari
+  // generik lalu nama aslinya divalidasi dari teks mentah: hanya
+  // persis "release" yang lolos, getByName("debug") tidak.
+  const byNameRelease = (from, to) =>
+    findBlocks(
+      text,
+      /\bgetByName\(\s*"[^"]*"\s*\)\s*\{/,
+      from,
+      to,
+      (raw) => /^getByName\(\s*"release"\s*\)\s*\{$/.test(raw),
+    );
   let candidates = [];
   if (buildTypes.length > 0) {
     for (const bt of buildTypes) {
       candidates.push(
-        ...findBlocks(text, /\bgetByName\(\s*"release"\s*\)\s*\{/, bt.open, bt.end),
+        ...byNameRelease(bt.open, bt.end),
         ...findBlocks(text, /(?:^|[\s}])release\s*\{/m, bt.open, bt.end),
       );
     }
   } else {
-    candidates = findBlocks(text, /\bgetByName\(\s*"release"\s*\)\s*\{/);
+    candidates = byNameRelease(0, text.length);
   }
   if (candidates.length === 0) {
     fail('blok release di dalam buildTypes tidak ditemukan di build.gradle.kts — patch R8 tidak dipasang membabi buta');
@@ -262,14 +337,22 @@ for (const [key, line] of [
   ["isShrinkResources", "            isShrinkResources = true // plongoz shrinkResources"],
 ]) {
   gradle = patchRelease(gradle, (inner) => {
+    // Cari key di teks termasking: `isMinifyEnabled = false` di dalam
+    // komentar/string blok release tidak boleh dianggap baris asli.
     const keyRe = new RegExp(`${key}\\s*=\\s*(?:true|false)`);
-    return keyRe.test(inner)
-      ? inner.replace(keyRe, `${key} = true`)
-      : `\n${line}${inner}`;
+    const hit = keyRe.exec(maskCode(inner));
+    if (!hit) return `\n${line}${inner}`;
+    return (
+      inner.slice(0, hit.index) +
+      `${key} = true` +
+      inner.slice(hit.index + hit[0].length)
+    );
   });
 }
 gradle = patchRelease(gradle, (inner) =>
-  inner.includes('"proguard-rules.pro"')
+  // Sudah terpasang hanya kalau token proguardFiles asli (bukan di
+  // komentar/string) DAN file-nya disebut di teks mentah.
+  maskCode(inner).includes("proguardFiles") && inner.includes('"proguard-rules.pro"')
     ? inner
     : `\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") // plongozKeepRules${inner}`,
 );
@@ -291,7 +374,7 @@ console.log("[plongoz-android-patch] build.gradle.kts: R8+shrink+proguardFiles h
 const proguardPath = join(root, "app/proguard-rules.pro");
 const keepRules = [
   "",
-  "# plongozKeepRules v0.9.23 — bridge Tauri/WebView/plugin dipanggil via",
+  "# plongozKeepRules v0.9.24 — bridge Tauri/WebView/plugin dipanggil via",
   "# JNI/reflection/JavascriptInterface, R8 tidak bisa melihatnya.",
   "# com.ldjx.accountmanager + chromium/webkit juga sudah ada di",
   "# consumer-rules.pro plugin account-session; diulang di sini supaya",
